@@ -136,7 +136,7 @@ const SP = {
     front: 'hinokoro_front', back: 'hinokoro_back', fbox: [11, 9, 54, 54], bbox: [12, 8, 50, 55] },
   shizukumo: { name: 'シズクモ', type: '水', hp: 44, atk: 48, def: 55, spd: 50, exp: 60,
     learn: [[1, 'tackle'], [1, 'growl'], [5, 'splash'], [8, 'whirl']],
-    front: 'shizukumo_front', back: 'shizukumo_back', fbox: [9, 14, 55, 50], bbox: [15, 19, 51, 52] },
+    front: 'shizukumo_front', back: 'shizukumo_back', fbox: [15, 8, 51, 56], bbox: [15, 8, 49, 55] },
   happaru: { name: 'ハッパル', type: '草', hp: 45, atk: 49, def: 50, spd: 45, exp: 60,
     learn: [[1, 'tackle'], [1, 'guard'], [5, 'leaf'], [8, 'vine']],
     front: 'happaru_front', back: 'happaru_back', fbox: [10, 9, 55, 55], bbox: [13, 8, 46, 55] },
