@@ -61,6 +61,8 @@ h1 small{font-size:13px;opacity:.7}
 .btn{position:absolute;transform:translate(-50%,-50%);width:12.4cqw;height:12.4cqw;border-radius:50%;background:var(--berry);color:rgba(255,255,255,.85);font-size:3.6cqw}
 #aBtn{left:86cqw;top:110cqw}#bBtn{left:68cqw;top:115.6cqw}   /* A：中心(86, 110)、B：中心(68, 115.6)、直径12.4 */
 .btn:active{background:#a52a40}
+.sys{position:absolute;left:43cqw;right:43cqw;top:142.8cqw;display:flex;justify-content:space-between}   /* SELECT・START：中心(43, 142.8)と(57, 142.8)。文字なし */
+.sys span{width:10cqw;height:3.2cqw;margin:-1.6cqw -5cqw 0;border-radius:2cqw;background:#22272c}
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
 </style>
@@ -85,6 +87,7 @@ button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
     <div class="pad"><button data-d="up" aria-label="上">▲</button><button data-d="left" aria-label="左">◀</button><i></i><button data-d="right" aria-label="右">▶</button><button data-d="down" aria-label="下">▼</button></div>
     <div class="ab"><button class="btn" id="bBtn" aria-label="Bボタン（おしながらで はしる）">B</button><button class="btn" id="aBtn" aria-label="Aボタン">A</button></div>
   </div>
+  <div class="sys" aria-hidden="true"><span></span><span></span></div>
 </div>
 <p class="help">矢印：移動　Z：決定　X：戻る・押しながらで走る</p>
 <script src="lib/phaser.min.js"></script>
