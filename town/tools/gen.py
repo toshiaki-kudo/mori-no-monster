@@ -23,6 +23,7 @@ for fr in (0, 1):
 t, tt = tall_tiles(); add('tall', t); add('tall_top', tt)
 add('fred0', flowers(c(232, 64, 64), c(168, 32, 48), 0)); add('fred1', flowers(c(232, 64, 64), c(168, 32, 48), 1))
 add('fwhite0', flowers(c(248, 248, 248), c(184, 192, 208), 0)); add('fwhite1', flowers(c(248, 248, 248), c(184, 192, 208), 1))
+add('ledge', ledge()); add('ledgeL', ledge('left')); add('ledgeR', ledge('right'))
 add('fence', fence()); add('sign', sign()); add('mailbox', mailbox())
 cut('tree', tree())
 cut('hred', building(5, c(216, 64, 56), c(160, 40, 48), c(240, 120, 104), c(248, 236, 208), c(216, 200, 168)))
@@ -76,7 +77,8 @@ sheet_for({**base, 'R': c(248, 216, 96), 'r': c(200, 160, 56), 'H': c(200, 120, 
            'P': c(248, 248, 240), 'p': c(200, 200, 200)}, f'{OUT}/handmade_npc.png')
 
 # ---------- マップ ----------
-MW, MH = 30, 26
+# v1.0：北へ14マス広げて「みどりのこみち」を追加。町は14マス下へずらした（OFF）
+MW, MH, OFF = 30, 40, 14
 rnd = random.Random(7)
 ground = [['grass' if rnd.random() > .25 else 'grass2' for _ in range(MW)] for _ in range(MH)]
 obj = [[None] * MW for _ in range(MH)]
@@ -87,23 +89,37 @@ def fill(x0, y0, x1, y1, name):
 def place(name, x0, y0, w, h):
     for ty in range(h):
         for tx in range(w): obj[y0 + ty][x0 + tx] = f'{name}_{tx}_{ty}'
+def tall(x0, y0, x1, y1):
+    fill(x0, y0, x1, y1, 'tall')
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1): above[y][x] = 'tall_top'
 
-fill(10, 0, 13, 4, 'tall'); fill(16, 0, 19, 4, 'tall')
-for y in range(0, 5):
-    for x in list(range(10, 14)) + list(range(16, 20)): above[y][x] = 'tall_top'
-for a, b, cc, dd in [(14, 0, 15, 14), (5, 13, 23, 14), (8, 15, 9, 20), (8, 19, 20, 20)]: fill(a, b, cc, dd, 'PATH')
-fill(21, 16, 26, 21, 'WATER')
-fill(3, 16, 5, 18, 'fred0'); fill(24, 13, 26, 14, 'fwhite0')
-fill(11, 21, 12, 21, 'fred0'); fill(16, 21, 17, 21, 'fred0')
-
+# --- 町（もとの配置を OFF だけ下へ） ---
+o = OFF
+tall(10, o, 13, o + 4); tall(16, o, 19, o + 4)
+for a, b, cc, dd in [(14, o, 15, o + 14), (5, o + 13, 23, o + 14), (8, o + 15, 9, o + 20), (8, o + 19, 20, o + 20)]: fill(a, b, cc, dd, 'PATH')
+fill(21, o + 16, 26, o + 21, 'WATER')
+fill(3, o + 16, 5, o + 18, 'fred0'); fill(24, o + 13, 26, o + 14, 'fwhite0')
+fill(11, o + 21, 12, o + 21, 'fred0'); fill(16, o + 21, 17, o + 21, 'fred0')
 for y in range(0, MH, 2):
     place('tree', 0, y, 2, 2); place('tree', 28, y, 2, 2)
-for y in range(0, 8, 2):
+for y in range(o, o + 8, 2):
     for x in list(range(2, 10, 2)) + list(range(20, 28, 2)): place('tree', x, y, 2, 2)
-for x in range(2, 28, 2): place('tree', x, 24, 2, 2)
-place('hred', 4, 9, 5, 4); place('hblue', 19, 9, 5, 4); place('lab', 11, 15, 7, 4)
-for x in list(range(2, 10)) + list(range(20, 28)): obj[8][x] = 'fence'
-obj[12][13] = 'sign'; obj[6][16] = 'sign'; obj[12][9] = 'mailbox'; obj[12][18] = 'mailbox'
+for x in range(2, 28, 2): place('tree', x, o + 24, 2, 2)
+place('hred', 4, o + 9, 5, 4); place('hblue', 19, o + 9, 5, 4); place('lab', 11, o + 15, 7, 4)
+for x in list(range(2, 10)) + list(range(20, 28)): obj[o + 8][x] = 'fence'
+obj[o + 12][13] = 'sign'; obj[o + 6][16] = 'sign'; obj[o + 12][9] = 'mailbox'; obj[o + 12][18] = 'mailbox'
+
+# --- みどりのこみち（北の道） ---
+for x in list(range(2, 14, 2)) + list(range(16, 28, 2)): place('tree', x, 0, 2, 2)   # 森の木々。真ん中（14〜15列）だけ入口
+fill(14, 0, 15, o - 1, 'PATH')                       # 町から森の入口まで続く道
+tall(3, 3, 9, 7); tall(20, 3, 26, 7)                  # 左右の草むら
+for x in range(2, 13): obj[10][x] = 'ledge'           # 段差：左は 2〜12列、右は 17〜27列（道の上にはない）
+for x in range(17, 28): obj[10][x] = 'ledge'
+obj[10][2] = 'ledgeL'; obj[10][12] = 'ledgeR'; obj[10][17] = 'ledgeL'; obj[10][27] = 'ledgeR'
+place('tree', 4, 11, 2, 2); place('tree', 24, 11, 2, 2)
+fill(6, 12, 8, 12, 'fred0'); fill(21, 12, 23, 12, 'fwhite0')
+obj[2][16] = 'sign'                                   # 森の入口の看板（ツバキの右どなり）
 
 src = [row[:] for row in ground]
 def kind(x, y):
@@ -125,24 +141,29 @@ def ev(oid, kind_, x, y, text):
     return dict(id=oid, name=kind_, type=kind_, x=x * 16, y=y * 16, width=16, height=16, rotation=0, visible=True,
                 properties=[dict(name='text', type='string', value=text)])
 events = [
-    ev(1, 'door', 4 + DOOR_HOUSE[0], 9 + DOOR_HOUSE[1], 'じぶんの いえだ。\n（なかは まだ つくっていません）'),
-    ev(2, 'door', 19 + DOOR_HOUSE[0], 9 + DOOR_HOUSE[1], 'となりの いえ。\nいまは るすの ようだ。'),
-    ev(3, 'door', 11 + DOOR_LAB[0], 15 + DOOR_LAB[1], 'モンスター研究所。\nきょうは おやすみ らしい。'),
-    ev(4, 'sign', 13, 12, 'ミドリバタウン\nみどりの かぜが ふく ちいさな まち'),
-    ev(5, 'sign', 16, 6, '↑ この さき みどりのこみち\nくさむらには モンスターが いるぞ！'),
-    ev(6, 'sign', 9, 12, 'ポストには なにも はいっていない。'),
-    ev(7, 'sign', 18, 12, 'となりの いえの ポストだ。'),
-    dict(id=8, name='player', type='spawn', x=6 * 16, y=13 * 16, width=16, height=16, rotation=0, visible=True, point=False, properties=[]),
-    dict(id=9, name='npc', type='spawn', x=17 * 16, y=22 * 16, width=16, height=16, rotation=0, visible=True, point=False,
+    ev(1, 'door', 4 + DOOR_HOUSE[0], o + 9 + DOOR_HOUSE[1], 'じぶんの いえだ。\n（なかは まだ つくっていません）'),
+    ev(2, 'door', 19 + DOOR_HOUSE[0], o + 9 + DOOR_HOUSE[1], 'となりの いえ。\nいまは るすの ようだ。'),
+    ev(3, 'door', 11 + DOOR_LAB[0], o + 15 + DOOR_LAB[1], 'モンスター研究所。\nきょうは おやすみ らしい。'),
+    ev(4, 'sign', 13, o + 12, 'ミドリバタウン\nみどりの かぜが ふく ちいさな まち'),
+    ev(5, 'sign', 16, o + 6, '↑ この さき みどりのこみち\nくさむらには モンスターが いるぞ！'),
+    ev(6, 'sign', 9, o + 12, 'ポストには なにも はいっていない。'),
+    ev(7, 'sign', 18, o + 12, 'となりの いえの ポストだ。'),
+    dict(id=8, name='player', type='spawn', x=6 * 16, y=(o + 13) * 16, width=16, height=16, rotation=0, visible=True, point=False, properties=[]),
+    dict(id=9, name='npc', type='spawn', x=17 * 16, y=(o + 22) * 16, width=16, height=16, rotation=0, visible=True, point=False,
          properties=[dict(name='text', type='string', value='みて！ はなが かぜに ゆれてるよ。\nこの まち、すきなんだ。')]),
+    ev(10, 'sign', 16, 2, '↑ みどりの もり\nもりの ばんにんに みとめられた ものだけ とおれる'),
+    dict(id=11, name='trainer', type='spawn', x=14 * 16, y=2 * 16, width=16, height=16, rotation=0, visible=True, point=False, properties=[]),
+    ev(12, 'forest', 14, 0, ''), ev(13, 'forest', 15, 0, ''),
 ]
 anim = [[idx[f'water0_{m}'] + 1, idx[f'water1_{m}'] + 1] for m in range(16)] + \
        [[idx['fred0'] + 1, idx['fred1'] + 1], [idx['fwhite0'] + 1, idx['fwhite1'] + 1]]
 water = [idx[f'water{f}_{m}'] + 1 for f in (0, 1) for m in range(16)]
+ledges = [idx[k] + 1 for k in ('ledge', 'ledgeL', 'ledgeR')]   # 段差：上から下へだけ飛び降りられる
 tmj = dict(
     compressionlevel=-1, width=MW, height=MH, infinite=False, orientation='orthogonal', renderorder='right-down',
-    tiledversion='1.10.2', version='1.10', type='map', tilewidth=16, tileheight=16, nextlayerid=5, nextobjectid=10,
-    properties=[dict(name='anim', type='string', value=json.dumps(anim)), dict(name='water', type='string', value=json.dumps(water))],
+    tiledversion='1.10.2', version='1.10', type='map', tilewidth=16, tileheight=16, nextlayerid=5, nextobjectid=14,
+    properties=[dict(name='anim', type='string', value=json.dumps(anim)), dict(name='water', type='string', value=json.dumps(water)),
+                dict(name='ledge', type='string', value=json.dumps(ledges))],
     tilesets=[dict(firstgid=1, name='tileset', image='tileset.png', imagewidth=sheet.width, imageheight=sheet.height,
                    tilewidth=16, tileheight=16, tilecount=len(tiles), columns=COLS, margin=0, spacing=0)],
     layers=[

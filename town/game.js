@@ -154,14 +154,14 @@ const toNext = m => m.lv * 12;
 const mult = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 
 // ゲーム全体の状態（町とバトルで共有）
-const G = { party: [], stones: 5, battling: false };
+const G = { party: [], stones: 5, battling: false, flags: {} };   // flags.tsubaki：森の番人ツバキに勝った
 /* ---------- セーブ（このブラウザの中に保存） ---------- */
 const SAVE_KEY = 'morimon_save_v1';
 function saveGame(town, quiet) {
   try {
     if (!G.party.length) return;
     const p = town.p;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, t: Date.now(), stones: G.stones,
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 2, t: Date.now(), stones: G.stones, flags: G.flags,
       party: G.party.map(m => ({ id: m.id, lv: m.lv, exp: m.exp, hp: m.hp, moves: m.moves })),
       pos: { x: p.tx, y: p.ty, dir: p.dir } }));
     if (!quiet) toast('きろく しました');
@@ -183,6 +183,8 @@ let toastTimer = null;
 function toast(text) { toastEl.textContent = text; toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, 1400); }
 
 const ENCOUNTER = location.hash === '#test-battle' ? 1 : 0.12;   // 背の高い草で1歩ごとに出会う確率
+const MAP_SHIFT = 14;   // v1.0 で北に「みどりのこみち」を足し、町を14マス下へずらした
+const TSUBAKI_TEAM = () => [makeMon('meburisu', 6), makeMon('shizunya', 7)];   // ツバキの手持ち（勝負のたびに作り直す）
 
 /* ---------- 町のシーン ---------- */
 // 各向き：[立ち, 歩き1, 歩き2, 歩き3, 歩き4]。歩いている間は歩きの4コマだけで回す（立ち絵は止まった時だけ）
@@ -200,6 +202,8 @@ class Town extends Phaser.Scene {
     this.load.image('tiles', 'assets/tileset.png');
     this.load.spritesheet('player', 'assets/player.png', { frameWidth: 24, frameHeight: 24 });
     this.load.spritesheet('npc', 'assets/npc.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.spritesheet('tsubaki', 'assets/tsubaki.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.spritesheet('tilesF', 'assets/tileset.png', { frameWidth: 16, frameHeight: 16 });   // 草むらを揺らす演出用
   }
   create() {
     scene = this;
@@ -212,6 +216,8 @@ class Town extends Phaser.Scene {
     const mp = map.properties || {};
     const water = Array.isArray(mp) ? prop({ properties: mp }, 'water') : mp.water;
     const anim = Array.isArray(mp) ? prop({ properties: mp }, 'anim') : mp.anim;
+    const ledge = Array.isArray(mp) ? prop({ properties: mp }, 'ledge') : mp.ledge;
+    this.ledges = new Set(JSON.parse(ledge || '[]'));
     this.water = new Set(JSON.parse(water || '[]'));
     this.animPairs = JSON.parse(anim || '[]');
     this.animFrame = 0;
@@ -220,17 +226,19 @@ class Town extends Phaser.Scene {
       this.animFrame ^= 1;
     } });
 
-    this.events_ = {}; let spawn = { x: 6, y: 13 }, npcAt = null, npcText = '';
+    this.events_ = {}; let spawn = { x: 6, y: 13 + MAP_SHIFT }, npcAt = null, npcText = '', trainerAt = null;
     for (const o of map.getObjectLayer('events').objects) {
       const tx = Math.round(o.x / 16), ty = Math.round(o.y / 16);
       if (o.name === 'player') spawn = { x: tx, y: ty };
       else if (o.name === 'npc') { npcAt = { x: tx, y: ty }; npcText = prop(o, 'text') || ''; }
+      else if (o.name === 'trainer') trainerAt = { x: tx, y: ty };
       else this.events_[tx + ',' + ty] = { kind: o.name, text: prop(o, 'text') || '' };
     }
     this.spawn = spawn; this.steps = 0;
     this.walkers = [];
     this.p = this.makeWalker('player', spawn.x, spawn.y, 'down');
     if (npcAt) { this.npc = this.makeWalker('npc', npcAt.x, npcAt.y, 'left'); this.npc.text = npcText; this.wander(); }
+    if (trainerAt) { this.tsubaki = this.makeWalker('tsubaki', trainerAt.x, trainerAt.y, 'down'); this.tsubaki.home = trainerAt; }
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
@@ -248,7 +256,9 @@ class Town extends Phaser.Scene {
       while (k < 0) { dlg.hold('きろくが のこっています。'); k = await menu.show(['つづきから', 'はじめから'], 1); }
       dlg.clear(); G.battling = false;
       if (k === 0) {
-        G.party = sv.party.map(restoreMon).filter(Boolean); G.stones = sv.stones ?? 5;
+        G.party = sv.party.map(restoreMon).filter(Boolean); G.stones = sv.stones ?? 5; G.flags = sv.flags || {};
+        if (sv.v !== 2 && sv.pos) sv.pos.y += MAP_SHIFT;   // v0.9 までのセーブ：町が下へずれたぶんを直す
+        this.placeTsubaki();
         const p = this.p;
         if (sv.pos && !this.blocked(sv.pos.x, sv.pos.y, p)) { p.tx = sv.pos.x; p.ty = sv.pos.y; p.dir = sv.pos.dir || 'down'; p.s.setPosition(p.tx * 16 + 8, p.ty * 16 + 16); this.pose(p, 'stand'); }
         Sound.play('town');
@@ -311,12 +321,9 @@ class Town extends Phaser.Scene {
     if (!d || d === this.lockDir || dlg.open) { if (p.flow) { p.flow = false; this.pose(p, 'stand'); } return; }
     if (d !== p.dir && !p.flow) { p.dir = d; this.pose(p, 'stand'); p.turnAt = now; return; }
     if (now - (p.turnAt || 0) < 90) return;
-    const ok = this.move(p, d, input.run ? 120 : 230, () => {
-      if (++this.steps % 30 === 0) saveGame(this, true);
-      // 背の高い草（上の層に草の先があるマス）に入ったら、一定の確率でモンスターが出る
-      if (this.above.getTileAt(p.tx, p.ty) && Math.random() < ENCOUNTER) { p.flow = false; this.pose(p, 'stand'); this.startBattle(); return; }
-      p.flow = true; this.tryPlayer();
-    });
+    // 段差：上から下へ向かって段差に当たったら、飛び降りる（下から上へは通れない）
+    if (d === 'down' && this.isLedge(p.tx, p.ty + 1) && !this.blocked(p.tx, p.ty + 2, p)) return this.jump(p);
+    const ok = this.move(p, d, input.run ? 120 : 230, () => this.afterStep());
     if (ok) return;
     p.flow = false;
     const ev = this.events_[(p.tx + D[d][0]) + ',' + (p.ty + D[d][1])];
@@ -325,6 +332,106 @@ class Town extends Phaser.Scene {
       p.bumpAt = now; p.step++; this.pose(p, 'walk'); Sound.sfx('bump');
       this.time.delayedCall(160, () => { if (!p.moving) this.pose(p, 'stand'); });
     }
+  }
+  afterStep() {   // 1マス進んだ（または段差を飛び降りた）あと
+    const p = this.p;
+    if (++this.steps % 30 === 0) saveGame(this, true);
+    const grass = this.above.getTileAt(p.tx, p.ty);
+    if (grass) this.rustle(grass);
+    if (this.seenByTsubaki()) { p.flow = false; this.pose(p, 'stand'); this.trainerEncounter(); return; }
+    const ev = this.events_[p.tx + ',' + p.ty];
+    if (ev && ev.kind === 'forest') { p.flow = false; this.pose(p, 'stand'); this.ending(); return; }
+    // 背の高い草（上の層に草の先があるマス）に入ったら、一定の確率でモンスターが出る
+    if (grass && Math.random() < ENCOUNTER) { p.flow = false; this.pose(p, 'stand'); this.startBattle(); return; }
+    p.flow = true; this.tryPlayer();
+  }
+  isLedge(tx, ty) { const t = this.objects.getTileAt(tx, ty); return !!t && this.ledges.has(t.index); }
+  jump(p) {   // 2マス先へ、弧を描いて飛び降りる（足元に影）
+    p.moving = true; p.dir = 'down'; p.walkFrame = 1; this.pose(p, 'walk'); Sound.sfx('jump');
+    const x = p.s.x, y0 = p.s.y;
+    const shadow = this.add.ellipse(x, y0 - 1, 12, 4, 0x000000, 0.3).setDepth(y0 - 1);
+    this.tweens.addCounter({ from: 0, to: 1, duration: 420, onUpdate: tw => {
+      const t = tw.getValue();
+      p.s.y = Math.round(y0 + 32 * t - 12 * Math.sin(Math.PI * t)); p.s.setDepth(y0 + 32 * t + 1);
+      shadow.y = y0 + 32 * t - 1; shadow.setDepth(y0 + 32 * t);
+    }, onComplete: () => {
+      shadow.destroy(); p.ty += 2; p.s.y = y0 + 32; p.moving = false; this.pose(p, 'stand');
+      p.flow = false; this.afterStep();
+    } });
+  }
+  rustle(tile) {   // 草むらに入ると、草の先が揺れて葉っぱが少し舞う
+    const x = tile.pixelX + 8, y = tile.pixelY + 8;
+    tile.setVisible(false);
+    const im = this.add.image(x, y, 'tilesF', tile.index - 1).setDepth(10001);
+    this.tweens.add({ targets: im, x: { from: x - 1, to: x + 1 }, duration: 70, yoyo: true, repeat: 1,
+      onComplete: () => { im.destroy(); tile.setVisible(true); } });
+    for (let i = 0; i < 3; i++) {
+      const leaf = this.add.rectangle(x - 4 + i * 4, y + 4, 2, 2, i % 2 ? 0x307830 : 0x58a848).setDepth(10002);
+      this.tweens.add({ targets: leaf, x: leaf.x + (i - 1) * 4, y: leaf.y - 7 - (i % 2) * 3, alpha: 0, duration: 320, ease: 'Quad.easeOut', onComplete: () => leaf.destroy() });
+    }
+  }
+  /* ---------- 森の番人ツバキ ---------- */
+  placeTsubaki() {   // 勝ったあとは、道の脇（左）に立って道をあけている
+    const t = this.tsubaki; if (!t) return;
+    let at = G.flags.tsubaki ? { x: t.home.x - 1, y: t.home.y, dir: 'right' } : { x: t.home.x, y: t.home.y, dir: 'down' };
+    if (this.p && this.p.tx === at.x && this.p.ty === at.y) at = { x: t.home.x + 2, y: t.home.y + 1, dir: 'left' };   // 主人公と重なるときは反対側へ
+    t.tx = at.x; t.ty = at.y; t.dir = at.dir; t.s.setPosition(at.x * 16 + 8, at.y * 16 + 16); this.pose(t, 'stand');
+  }
+  seenByTsubaki() {   // 森の入口の手前（ツバキの視界）に入ったら見つかる
+    const t = this.tsubaki, p = this.p;
+    return t && !G.flags.tsubaki && !G.battling && p.tx >= t.home.x - 1 && p.tx <= t.home.x + 2 && p.ty >= 1 && p.ty <= t.home.y + 3;   // 3マス先まで（ツバキと「！」が画面に映っている範囲）
+  }
+  walk(w, dir) { return new Promise(r => { if (!this.move(w, dir, 260, () => r(true))) r(false); }); }
+  async trainerEncounter(fromTalk) {
+    const t = this.tsubaki, p = this.p;
+    G.battling = true; input.order.length = 0; Sound.stopMusic();
+    if (!fromTalk) {   // 目が合う：「！」が出てから、こちらへ歩いてくる
+      const bx = t.s.x, by = Math.max(t.s.y - 26, this.cameras.main.scrollY + 8);   // 画面の上にはみ出さないように
+      const bubble = this.add.container(bx, by).setDepth(20000);
+      bubble.add(this.add.rectangle(0, 0, 10, 12, 0xffffff).setStrokeStyle(1, 0x303030));
+      bubble.add(this.add.rectangle(0, -2, 2, 5, 0xe03030)); bubble.add(this.add.rectangle(0, 3, 2, 2, 0xe03030));
+      bubble.setScale(0.2); this.tweens.add({ targets: bubble, scale: 1, duration: 120, ease: 'Back.easeOut' });
+      await wait(750); bubble.destroy();
+      for (let i = 0; i < 12; i++) {
+        const dx = p.tx - t.tx, dy = p.ty - t.ty;
+        if (Math.abs(dx) + Math.abs(dy) <= 1) break;
+        const v = dy > 0 ? 'down' : 'up', h = dx > 0 ? 'right' : 'left';
+        const order = dx === 0 ? [v] : dy === 0 ? [h] : [v, h];
+        let moved = false;
+        for (const dir of order) if (await this.walk(t, dir)) { moved = true; break; }
+        if (!moved) break;
+      }
+    }
+    const face = (a, b) => { const dx = b.tx - a.tx, dy = b.ty - a.ty; a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); this.pose(a, 'stand'); };
+    face(t, p); face(p, t);
+    await dlg.show('まちなさい！\nこの さきは みどりの もり。\nわたしは もりの ばんにん ツバキ。\nもりに はいりたいなら、\nあなたと モンスターの\nちからを みせて！');
+    this.startBattle({ name: 'もりの ばんにん ツバキ', short: 'ツバキ', team: TSUBAKI_TEAM() });
+  }
+  async afterTrainer() {   // ツバキに勝ったあと：道をあけてくれる
+    const t = this.tsubaki;
+    G.battling = true;
+    await dlg.show('……みとめるわ。\nあなたたち、いい コンビね。\nもりへの みちを あけるわ。\nいってらっしゃい！');
+    G.battling = false; saveGame(this);
+  }
+  async ending() {   // 森の入口：動画の締め用の「つづく」画面
+    G.battling = true; input.order.length = 0; Sound.stopMusic();
+    const cam = this.cameras.main, p = this.p;
+    cam.fadeOut(900, 0, 0, 0); await wait(1100);
+    const txt = (y, str, size) => this.add.text(120, y, str, { fontFamily: 'DotGothic16, sans-serif', fontSize: size + 'px', color: '#eef5e6', align: 'center' })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(30000).setResolution(4).setAlpha(0);
+    const lines = [txt(58, 'みどりの もりへ ――', 12), txt(92, 'つづく', 16)];
+    const cover = this.add.rectangle(120, 80, 240, 160, 0x000000).setScrollFactor(0).setDepth(29999);
+    cam.fadeIn(10, 0, 0, 0);
+    Sound.play('heal');
+    for (const l of lines) { this.tweens.add({ targets: l, alpha: 1, duration: 900 }); await wait(1500); }
+    await wait(2200);
+    for (const l of lines) this.tweens.add({ targets: l, alpha: 0, duration: 600 });
+    await wait(700); lines.forEach(l => l.destroy());
+    p.ty = 1; p.dir = 'down'; p.s.setPosition(p.tx * 16 + 8, p.ty * 16 + 16); this.pose(p, 'stand');
+    this.tweens.add({ targets: cover, alpha: 0, duration: 600, onComplete: () => cover.destroy() });
+    await wait(650); Sound.play('town');
+    await dlg.show('（もりの なかは\nまだ つくっていません。\nつづきを おたのしみに！）');
+    G.battling = false; saveGame(this);
   }
   door(ev) {
     if (ev.text.startsWith('じぶんの いえ')) {   // 自分の家：回復ととらえ石の補充
@@ -343,6 +450,12 @@ class Town extends Phaser.Scene {
       n.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[p.dir]; this.pose(n, 'stand');
       return this.talk(n.text);
     }
+    const t = this.tsubaki;
+    if (t && t.tx === tx && t.ty === ty && !t.moving) {
+      if (!G.flags.tsubaki) return this.trainerEncounter(true);
+      t.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[p.dir]; this.pose(t, 'stand');
+      return this.talk('もりの おくには みたことの ない\nモンスターが いるらしいわ。');
+    }
     const ev = this.events_[tx + ',' + ty];
     if (ev) this.talk(ev.text);
   }
@@ -358,25 +471,26 @@ class Town extends Phaser.Scene {
       const dirs = ['up', 'down', 'left', 'right'], d = dirs[Math.floor(Math.random() * 4)];
       if (Math.random() < 0.3) { n.dir = d; this.pose(n, 'stand'); return; }
       const ny = n.ty + D[d][1];
-      if (ny < 9) { n.dir = d; this.pose(n, 'stand'); return; }
+      if (ny < 9 + MAP_SHIFT) { n.dir = d; this.pose(n, 'stand'); return; }   // 町の柵より北へは行かない
       this.move(n, d, 280);
     } });
   }
-  startBattle() {
+  startBattle(trainer) {
     G.battling = true; input.order.length = 0;
-    Sound.play('battle');   // 出会った合図はバトル曲のイントロが兼ねる（効果音は鳴らさない）
+    Sound.play(trainer ? 'trainer' : 'battle');   // 出会った合図はバトル曲のイントロが兼ねる（効果音は鳴らさない）
     const cam = this.cameras.main;
     // GBA風：画面が白く2回光ってから暗転
     cam.flash(140, 255, 255, 255);
     this.time.delayedCall(260, () => cam.flash(140, 255, 255, 255));
     this.time.delayedCall(520, () => cam.fadeOut(260, 0, 0, 0));
     this.time.delayedCall(800, () => {
-      const wild = makeMon(WILD[Math.floor(Math.random() * WILD.length)], 2 + Math.floor(Math.random() * 3));
+      const wild = trainer ? null : makeMon(WILD[Math.floor(Math.random() * WILD.length)], 2 + Math.floor(Math.random() * 3));
       this.scene.pause();
-      this.scene.launch('battle', { wild });
+      this.scene.launch('battle', { wild, trainer });
     });
   }
-  afterBattle(result) {
+  afterBattle(result, trainer) {
+    if (trainer) { if (result === 'win') G.flags.tsubaki = true; this.placeTsubaki(); }   // 暗いうちにツバキを定位置へ
     const cam = this.cameras.main;
     if (result === 'lose') {   // 全滅：家の前で目を覚ます
       G.party.forEach(m => { m.hp = m.maxhp; });
@@ -385,6 +499,7 @@ class Town extends Phaser.Scene {
     }
     cam.fadeIn(300, 0, 0, 0);
     G.battling = false; Sound.play('town'); saveGame(this);
+    if (trainer && result === 'win') this.time.delayedCall(350, () => this.afterTrainer());
     if (result === 'lose') this.time.delayedCall(350, () => this.talk('……きがつくと いえの まえに いた。\nモンスターたちは げんきに なっている。'));
   }
   update() { if (!this.p.moving) this.tryPlayer(); }
@@ -414,6 +529,7 @@ class Battle extends Phaser.Scene {
       this.load.image(SP[id].front, `assets/battle/${SP[id].front}.png`);
       this.load.image(SP[id].back, `assets/battle/${SP[id].back}.png`);
     }
+    this.load.spritesheet('tsubakiB', 'assets/tsubaki.png', { frameWidth: 24, frameHeight: 24 });
   }
   create(data) {
     const g = this.add.graphics();
@@ -426,17 +542,33 @@ class Battle extends Phaser.Scene {
     };
     plate(180, 58, 100, 24);   // 相手の足場
     plate(58, 108, 116, 28);   // 自分の足場（下の窓に隠れすぎないよう少し上に）
-    this.foe = data.wild; this.foe.stage = { atk: 0, def: 0 };
+    this.trainer = data.trainer || null; this.foeIdx = 0;
+    this.foe = this.trainer ? this.trainer.team[0] : data.wild; this.foe.stage = { atk: 0, def: 0 };
     this.me = G.party.find(m => m.hp > 0); G.party.forEach(m => { m.stage = { atk: 0, def: 0 }; });
     // 絵の中身（透明部分を除いた範囲）を足場の中心に合わせて置く
-    const place = (key, box, cx, feetY) => this.add.image(Math.round(cx - (box[0] + box[2]) / 2), feetY - box[3], key).setOrigin(0, 0);
-    const fs = SP[this.foe.id];
-    this.foeS = place(fs.front, fs.fbox, 180, 62);
+    this.placeFoe();
     this.foeHome = { x: this.foeS.x, y: this.foeS.y };
-    this.foeS.x = -64;                        // 左から滑り込む
+    if (this.trainer) {   // トレーナー戦：まずトレーナー本人が左から入ってくる（モンスターはあとで出す）
+      this.foeS.setAlpha(0);
+      this.trS = this.add.sprite(-30, 64, 'tsubakiB', 0).setOrigin(0.5, 1).setScale(2);
+    } else this.foeS.x = -64;                 // 左から滑り込む
     this.meS = null;
     this.cameras.main.fadeIn(250, 0, 0, 0);
     this.run();
+  }
+  placeFoe() {   // 絵の中身（透明部分を除いた範囲）を足場の中心に合わせて置く
+    if (this.foeS) this.foeS.destroy();
+    const fs = SP[this.foe.id], box = fs.fbox;
+    this.foeS = this.add.image(Math.round(180 - (box[0] + box[2]) / 2), 62 - box[3], fs.front).setOrigin(0, 0);
+  }
+  async sendFoe() {   // トレーナーが次のモンスターを出す
+    this.foe.stage = { atk: 0, def: 0 };
+    this.placeFoe(); this.foeS.setAlpha(0).setScale(0.3);
+    const x = this.foeS.x, y = this.foeS.y, w = this.foeS.width, h = this.foeS.height;
+    this.foeS.setPosition(x + w * 0.35, y + h * 0.7);
+    const said = dlg.show(`${this.trainer.short}は ${this.foe.name}を くりだした！`);   // メッセージと同時に出てくる
+    await wait(250); await this.tween({ targets: this.foeS, alpha: 1, scale: 1, x, y, duration: 260, ease: 'Back.easeOut' });
+    this.upd(); await said;
   }
   putMe() {
     if (this.meS) this.meS.destroy();
@@ -454,7 +586,7 @@ class Battle extends Phaser.Scene {
     }
     sprite.x = x;
   }
-  who(m) { return m === this.me ? m.name : 'やせいの ' + m.name; }
+  who(m) { return m === this.me ? m.name : (this.trainer ? 'あいての ' : 'やせいの ') + m.name; }
   async doMove(a, d, id) {
     const mv = MV[id];
     await dlg.show(`${this.who(a)}の ${mv.name}！`);
@@ -498,9 +630,18 @@ class Battle extends Phaser.Scene {
     for (const w of order) {
       if (w === 'me') await this.doMove(this.me, this.foe, myMove); else await this.doMove(this.foe, this.me, fm);
       if (this.foe.hp <= 0) {
-        await this.faint(this.foeS); Sound.play('win'); await dlg.show(`${this.who(this.foe)}は たおれた！`);
-        const g = Math.floor(SP[this.foe.id].exp * this.foe.lv / 7);
+        await this.faint(this.foeS); if (!this.trainer) Sound.play('win'); await dlg.show(`${this.who(this.foe)}は たおれた！`);
+        const g = Math.floor(SP[this.foe.id].exp * this.foe.lv / 7 * (this.trainer ? 1.5 : 1));   // トレーナーのモンスターは経験値が多い
         await dlg.show(`${this.me.name}は ${g} けいけんちを もらった！`); await this.gainExp(this.me, g);
+        if (this.trainer && ++this.foeIdx < this.trainer.team.length) {   // まだ控えがいる
+          this.foe = this.trainer.team[this.foeIdx]; await this.sendFoe(); return null;
+        }
+        if (this.trainer) {   // 全員たおした：ファンファーレとともにトレーナーが戻ってくる
+          Sound.play('trainerwin');
+          await this.tween({ targets: this.trS, x: 180, duration: 500 });
+          await dlg.show(`${this.trainer.name}との\nしょうぶに かった！`);
+          await dlg.show('ツバキ「……つよいのね。\nもりが あなたを えらんだ りゆう、\nすこし わかった きがする。」');
+        }
         return 'win';
       }
       if (this.me.hp <= 0) {
@@ -545,16 +686,29 @@ class Battle extends Phaser.Scene {
   }
   async run() {
     // ルビサファ風の登場：影（暗い色）のまま一定の速さで左から入り、定位置で本来の色に戻る
-    this.foeS.setTint(0x282838);
-    await this.tween({ targets: this.foeS, x: this.foeHome.x, duration: 1500, ease: 'Linear' });
-    await wait(150);
-    await new Promise(r => this.tweens.addCounter({ from: 0, to: 1, duration: 350, onUpdate: tw => {
-      const t = tw.getValue(), ch = v => Math.round(v + (255 - v) * t);
-      this.foeS.setTint((ch(0x28) << 16) | (ch(0x28) << 8) | ch(0x38));
-    }, onComplete: r }));
-    this.foeS.clearTint();
-    hud.show(true); $('phud').style.visibility = 'hidden'; this.upd();
-    await dlg.show(`あっ！ やせいの ${this.foe.name}が とびだしてきた！`);
+    const tgt = this.trainer ? this.trS : this.foeS;
+    if (!this.trainer) {
+      this.foeS.setTint(0x282838);
+      await this.tween({ targets: this.foeS, x: this.foeHome.x, duration: 1500, ease: 'Linear' });
+      await wait(150);
+      await new Promise(r => this.tweens.addCounter({ from: 0, to: 1, duration: 350, onUpdate: tw => {
+        const t = tw.getValue(), ch = v => Math.round(v + (255 - v) * t);
+        tgt.setTint((ch(0x28) << 16) | (ch(0x28) << 8) | ch(0x38));
+      }, onComplete: r }));
+      this.foeS.clearTint();
+    }
+    if (this.trainer) {   // トレーナー戦の始まり：影のまま入ってきて色が戻り、名乗ってから下がる → モンスターを出す
+      this.foeS.clearTint(); this.trS.setTint(0x282838);
+      await this.tween({ targets: this.trS, x: 180, duration: 1200, ease: 'Linear' });
+      this.trS.clearTint(); await wait(200);
+      await dlg.show(`${this.trainer.name}が\nしょうぶを しかけてきた！`);
+      await this.tween({ targets: this.trS, x: 290, duration: 450, ease: 'Quad.easeIn' });
+      hud.show(true); $('phud').style.visibility = 'hidden'; $('ehud').style.visibility = 'hidden';
+      await this.sendFoe(); $('ehud').style.visibility = 'visible'; this.upd();
+    } else {
+      hud.show(true); $('phud').style.visibility = 'hidden'; this.upd();
+      await dlg.show(`あっ！ やせいの ${this.foe.name}が とびだしてきた！`);
+    }
     await dlg.show(`いけっ！ ${this.me.name}！`);
     this.putMe(); $('phud').style.visibility = 'visible'; this.upd(); await wait(250);
     let result = null, cmd = 0;
@@ -573,6 +727,7 @@ class Battle extends Phaser.Scene {
         const k = await menu.show([`とらえ石 ×${G.stones}`], 1);
         dlg.clear();
         if (k < 0) continue;
+        if (this.trainer) { await dlg.show('ひとの モンスターは とれない！'); continue; }
         if (G.stones <= 0) { await dlg.show('とらえ石が もう ない！\nいえで もらってこよう。'); continue; }
         if (await this.throwStone()) { result = 'caught'; break; }
         result = await this.turn(null);
@@ -587,6 +742,7 @@ class Battle extends Phaser.Scene {
         result = await this.turn(null);
       } else {
         dlg.clear();
+        if (this.trainer) { await dlg.show('しょうぶの さいちゅうに\nせなかは みせられない！'); continue; }
         if (Math.random() < .5 + .5 * this.me.spd / (this.me.spd + this.foe.spd)) { Sound.sfx('run'); await dlg.show('うまく にげきれた！'); result = 'run'; break; }
         await dlg.show('にげられなかった！');
         result = await this.turn(null);
@@ -597,7 +753,7 @@ class Battle extends Phaser.Scene {
     hud.show(false); dlg.clear();
     this.scene.stop();
     const town = this.scene.get('town');
-    this.scene.resume('town'); town.afterBattle(result);
+    this.scene.resume('town'); town.afterBattle(result, !!this.trainer);
   }
 }
 
@@ -608,6 +764,7 @@ new Phaser.Game({
   scene: [Town, Battle],
 });
 
+window.__mm = { G, town: () => scene };   // 動作確認用（ブラウザの開発者ツールから状態を見る）
 const muteBtn = document.getElementById('muteBtn');
 const showMute = () => { muteBtn.textContent = Sound.muted ? '♪ 音 オフ' : '♪ 音 オン'; };
 muteBtn.addEventListener('click', () => { Sound.init(); Sound.setMuted(!Sound.muted); showMute(); muteBtn.blur(); });

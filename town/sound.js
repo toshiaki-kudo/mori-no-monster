@@ -220,20 +220,31 @@ window.Sound = (() => {
   const roll = [...Array(8).fill(['s', .25]), ['t', .5], ['t', .5], ['u', .5], ['u', .5]];
   const STR = { type: 'sawtooth', lp: 1100, attack: 0.25, release: 0.2, gate: 1 };   // 弦のような持続音
 
-  const SONGS = {
-    town: { bpm: 88, loop: true, beats: 64, tracks: [
-      { type: 'pulse25', vol: 0.5, notes: townLead, vib: true, decay: 0.75 },
-      { type: 'pulse25', vol: 0.14, notes: echo(townLead, .375) },
-      { type: 'pulse12', vol: 0.15, gate: 0.5, notes: perHalf(TOWN, pattern([0, 1, 2, 3, 2, 1, 2, 3], .5)) },
-      ...[1, 2, 3].map(i => ({ ...STR, vol: 0.16, notes: perHalf(TOWN, (ch, b) => [[ch[1][i], b]]) })),
-      { type: 'triangle', vol: 0.9, notes: perHalf(TOWN, (ch, b) => b === 4
-          ? [[ch[0], 1.5], [up(ch[0], 7), .5], [up(ch[0], 12), 1], [up(ch[0], 7), 1]]
-          : [[ch[0], 1.5], [up(ch[0], 7), .5]]) },
-      { type: 'drum', vol: 0.15, notes: Array(16).fill([['k', 1], ['h', 1], ['k', .5], ['h', .5], ['h', 1]]).flat() },
-    ] },
-    battle: { bpm: 168, loop: true, intro: INTRO, beats: INTRO + 64, tracks: [
-      { type: 'brass', vol: 0.5, vib: true, rev: true, notes: [...run, ...hits('G5'), ...battleBody] },   // 主旋律：金管
-      { type: 'brass', vol: 0.24, rev: true, notes: [...sh(run, -12), ...hits('D5'), ...harmony(battleBody, BATTLE)] },   // ハモり
+  // トレーナー戦のメロディ：野生と同じ3つの形 (a)(b)(c) を使い、高いところから歌い出して下りてくる
+  const tmotif = flat([
+    [['Eb6', 2.5], ['D6', .25], ['C6', .25], ['G5', 1]],
+    [['C6', .25], ['D6', .25], ['Eb6', .25], ['F6', .25], ['G6', 3]],              // (c)
+    [['F6', 1.5], ['D6', .5], ['Bb5', 2]],
+    [['C6', .5], ['D6', .5], ['F6', 1], ['Eb6', .25], ['F6', .25], ['Eb6', .25], ['D6', .25], ['C6', 1]],   // (b)
+  ]);
+  const trainerBody = flat([
+    tmotif,
+    [['Eb6', 1.5], ['Ab6', 2.5]],                                                  // (a)
+    [['G6', 2], ['F6', .25], ['G6', .25], ['F6', .25], ['Eb6', .25], ['C6', 1]],
+    [['B5', .25], ['C6', .25], ['D6', .25], ['F6', .25], ['G6', 2], ['F6', .5], ['D6', .5]],
+    [['B5', 2], ['R', 1], ['G5', .5], ['B5', .5]],
+    sh(tmotif, 1),                                                                 // 半音上がって同じ4小節
+    [['F6', 1.5], ['C6', .5], ['Ab5', 1], ['C6', 1]],
+    [['D6', 1.5], ['B5', .5], ['G5', 1], ['B5', 1]],
+    [['C6', .5], ['Eb6', .5], ['Ab6', 2], ['G6', .5], ['F6', .5]],
+    [['G6', 1], ['F6', 1], ['D6', 1], ['B5', 1]],
+  ]);
+  const rise = ['G4', 'Ab4', 'A4', 'Bb4', 'B4', 'C5', 'C#5', 'D5', 'Eb5', 'E5', 'F5', 'F#5', 'G5', 'Ab5', 'A5', 'B5'].map(n => [n, .25]);   // 駆け上がるイントロ
+  // 戦闘曲の組み立て（野生・トレーナー共通）：主旋律とハモりだけを差し替え、伴奏は同じ型で作る。shift で曲全体の高さを変える
+  function battleSong({ bpm, lead, harm, shift = 0 }) {
+    const song = { bpm, loop: true, intro: INTRO, beats: INTRO + 64, tracks: [
+      { type: 'brass', vol: 0.5, vib: true, rev: true, notes: lead },                 // 主旋律：金管
+      { type: 'brass', vol: 0.24, rev: true, notes: harm },                           // ハモり
       ...[1, 2].map(i => ({ type: 'brass', vol: 0.2, gate: 0.32, rev: true, notes: [['R', INTRO], ...perHalf(BATTLE, ch =>   // 3+3+2で叩く合いの手
           [[ch[1][i], 1.5], [ch[1][i], 1.5], [ch[1][i], 1]])] })),
       ...['G4', 'B4', 'D5'].map((n, i) => ({ type: 'strings', vol: 0.15, release: 0.25, rev: true,   // 弦：イントロの後半で膨らんで本編へ
@@ -252,12 +263,38 @@ window.Sound = (() => {
             if (i % 4 === 0) bar[0][0] = 'kc';
             return bar;
           }).flat()] },
+    ] };
+    if (shift) song.tracks.forEach(t => { if (t.type !== 'drum') t.notes = sh(t.notes, shift); });
+    return song;
+  }
+
+  const SONGS = {
+    town: { bpm: 88, loop: true, beats: 64, tracks: [
+      { type: 'pulse25', vol: 0.5, notes: townLead, vib: true, decay: 0.75 },
+      { type: 'pulse25', vol: 0.14, notes: echo(townLead, .375) },
+      { type: 'pulse12', vol: 0.15, gate: 0.5, notes: perHalf(TOWN, pattern([0, 1, 2, 3, 2, 1, 2, 3], .5)) },
+      ...[1, 2, 3].map(i => ({ ...STR, vol: 0.16, notes: perHalf(TOWN, (ch, b) => [[ch[1][i], b]]) })),
+      { type: 'triangle', vol: 0.9, notes: perHalf(TOWN, (ch, b) => b === 4
+          ? [[ch[0], 1.5], [up(ch[0], 7), .5], [up(ch[0], 12), 1], [up(ch[0], 7), 1]]
+          : [[ch[0], 1.5], [up(ch[0], 7), .5]]) },
+      { type: 'drum', vol: 0.15, notes: Array(16).fill([['k', 1], ['h', 1], ['k', .5], ['h', .5], ['h', 1]]).flat() },
     ] },
+    battle: battleSong({ bpm: 168, lead: [...run, ...hits('G5'), ...battleBody], harm: [...sh(run, -12), ...hits('D5'), ...harmony(battleBody, BATTLE)] }),
+    // トレーナー戦：野生と同じ型・楽器で、イ短調・176BPM。イントロは駆け上がり、メロディは高いところから歌い出す
+    trainer: battleSong({ bpm: 176, shift: -3, lead: [...rise, ...hits('G5'), ...trainerBody], harm: [...sh(rise, -12), ...hits('D5'), ...harmony(trainerBody, BATTLE)] }),
     // 勝利・捕獲のジングル（ループしない）
     win: { bpm: 160, loop: false, tracks: [
       { type: 'pulse25', vol: 0.5, notes: [['C5', .5], ['E5', .5], ['G5', .5], ['C6', 1.5], ['A5', .5], ['B5', .5], ['C6', 2]], vib: true },
       { type: 'pulse12', vol: 0.25, notes: [['E4', .5], ['G4', .5], ['C5', .5], ['E5', 1.5], ['F5', .5], ['G5', .5], ['E5', 2]] },
       { type: 'triangle', vol: 0.9, notes: [['C3', 1.5], ['G2', 1], ['F2', 1], ['C3', 2]] },
+    ] },
+    // トレーナーに勝ったときのファンファーレ（金管・弦で、ハ長調）
+    trainerwin: { bpm: 150, loop: false, tracks: [
+      { type: 'brass', vol: 0.5, vib: true, rev: true, notes: [['C5', .5], ['E5', .5], ['G5', .5], ['C6', 1], ['A5', .5], ['B5', .5], ['C6', .5], ['D6', .5], ['E6', 3], ['R', .5]] },
+      { type: 'brass', vol: 0.24, rev: true, notes: [['E4', .5], ['G4', .5], ['C5', .5], ['E5', 1], ['F5', .5], ['G5', .5], ['A5', .5], ['B5', .5], ['C6', 3], ['R', .5]] },
+      ...[['E4', 'A4', 'B4', 'G4'], ['G4', 'C5', 'D5', 'C5']].map(ns => ({ type: 'strings', vol: 0.15, release: 0.4, rev: true, notes: ns.map(n => [n, 2]) })),
+      { type: 'bass', vol: 0.75, rev: true, notes: [['C3', 2], ['F2', 2], ['G2', 2], ['C3', 2]] },
+      { type: 'drum', vol: 0.45, rev: true, notes: [['kc', 1], ['R', 1], ['k', 1], ['s', 1], ['k', .5], ['k', .5], ['s', 1], ['kc', 2]] },
     ] },
     heal: { bpm: 140, loop: false, tracks: [
       { type: 'pulse25', vol: 0.45, notes: [['C5', .5], ['E5', .5], ['G5', .5], ['E5', .5], ['C6', 2]], vib: true },
@@ -318,6 +355,7 @@ window.Sound = (() => {
       case 'levelup': ['C6', 'E6', 'G6', 'C7'].forEach((n, i) => tone('square', freq(n), t + i * 0.07, 0.09, 0.3, o)); break;
       case 'run': tone('square', 600, t, 0.25, 0.25, o, 1500); break;
       case 'stat': tone('square', 500, t, 0.2, 0.25, o, 1000); break;
+      case 'jump': tone('triangle', 330, t, 0.16, 0.5, o, 660); break;   // 段差を飛び降りる
       case 'statdown': tone('square', 900, t, 0.2, 0.25, o, 300); break;
     }
   }

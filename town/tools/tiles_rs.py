@@ -220,3 +220,21 @@ def building(wt, roof, roofd, roofl, wall, walld, lab=False):
         px(im, door_x + 11, 51, c(248, 216, 96)); px(im, door_x + 10, 51, c(184, 144, 48))
     box(im, door_x - 2, 62, door_x + 15, 63, c(208, 200, 184), k)      # 玄関の段
     return im
+
+# ---------- 段差（v1.0）：上から下へ飛び降りるだけの一方通行 ----------
+# 草地の下端に、明るい縁 → 濃い土手 → 足元の影。左右の端は丸める
+def ledge(part='mid'):
+    im = grass(0)
+    for x in range(16):
+        px(im, x, 6, C['g4']); px(im, x, 7, C['g3'])               # 段差の上の縁（明るい）
+        for y in range(8, 12):                                      # 土手の面：濃い緑に縦すじ
+            px(im, x, y, C['t1'] if x % 4 == 1 else C['g0'])
+        px(im, x, 12, C['t0'])                                      # 下端の輪郭
+        px(im, x, 13, C['g2']); px(im, x, 14, C['g2'] if x % 2 else C['g1'])   # 足元の影
+    if part in ('left', 'right'):                                   # 端は斜めに落として丸める
+        for i in range(4):
+            x = i if part == 'left' else 15 - i
+            keep = grass(0)
+            for y in range(6, 6 + (4 - i) * 2): px(im, x, y, keep.getpixel((x, y)))
+            px(im, x, 6 + (4 - i) * 2, C['g4'] if i else C['g3'])
+    return im
