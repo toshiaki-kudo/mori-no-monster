@@ -82,10 +82,14 @@ def swing_side(im, dx):
     for x, y in hand: px[x + dx, y] = src[x, y]
     return im
 
-def symmetrize(im, axis2=23):
-    """左半分を反転して右半分に写す（axis2 = 中心線×2。11.5列目なら23）。後ろ姿の左右のずれ・右側の重さを解消"""
-    im = im.copy(); px = im.load()
+def symmetrize(im, axis2=23, narrow_rows=(), narrow=0):
+    """左半分を反転して右半分に写す（axis2 = 中心線×2。12列目なら24）。後ろ姿の左右のずれ・右側の重さを解消
+    narrow_rows の行は、左半分を narrow ドット内側に寄せてから反転（体の幅を正面にそろえる）"""
+    src = im.copy().load(); im = im.copy(); px = im.load()
     for y in range(S):
+        if y in narrow_rows:
+            for x in range(axis2 // 2):   # 左半分を内側に寄せる
+                px[x, y] = src[x - narrow, y] if x - narrow >= 0 else (0, 0, 0, 0)
         for x in range(S):
             if 2 * x > axis2 and 0 <= axis2 - x < S: px[x, y] = px[axis2 - x, y]
     return im
@@ -93,7 +97,8 @@ def symmetrize(im, axis2=23):
 frames = []
 for c, L, X in ((0, FRONT, FX), (5, BACK, BX)):   # 正面・背中
     st = cell(c)
-    if c == 5 and who == 'hero': st = symmetrize(st, 24)   # 主人公の後ろ姿は正面と同じ12列目を中心に左右対称に（足の間隔も正面と同じにできる）
+    if c == 5 and who == 'hero':   # 主人公の後ろ姿：正面と同じ12列目を中心に左右対称。体（11〜18行）は1ドットずつ内側に寄せて正面と同じ幅に
+        st = symmetrize(st, 24, narrow_rows=range(11, 19), narrow=1)
     stand = put_legs(st, L['stand'], X)
     a = swing_front(put_legs(st, L['stepA'], X), 'R')               # 左足を上げる＋反対の手を前へ
     b = swing_front(put_legs(st, L['stepA'], X, mirror=True), 'L')  # 右足を上げる＋反対の手を前へ
