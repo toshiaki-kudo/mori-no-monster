@@ -63,12 +63,24 @@ h1 small{font-size:13px;opacity:.7}
 .btn:active{background:#a52a40}
 .sys{position:absolute;left:43cqw;right:43cqw;top:142.8cqw;display:flex;justify-content:space-between}   /* SELECT・START：中心(43, 142.8)と(57, 142.8)。文字なし */
 .sys span{width:10cqw;height:3.2cqw;margin:-1.6cqw -5cqw 0;border-radius:2cqw;background:#22272c}
+#zoomBtn{font:inherit;font-size:13px;margin-left:4px;background:rgba(255,255,255,.12);color:#eef5e6;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:4px 10px;cursor:pointer;vertical-align:middle;min-height:32px}
+#zoomClose{display:none}
+/* 拡大：ゲーム画面だけをブラウザいっぱいに。十字キーとA・Bは左下・右下に半透明で重ねる */
+body.zoom{overflow:hidden}
+body.zoom .face{position:fixed;inset:0;z-index:50;height:auto;border-radius:0;background:#000;display:grid;place-items:center}
+body.zoom .face #wrap{position:relative;left:auto;right:auto;top:auto;width:min(100vw,calc(100dvh * 1.5))}
+body.zoom .pad{position:fixed;left:max(12px,4vmin);top:auto;bottom:max(12px,4vmin);transform:none;z-index:60;opacity:.55;grid-template-columns:repeat(3,max(34px,7vmin));grid-template-rows:repeat(3,max(34px,7vmin))}
+body.zoom .btn{position:fixed;transform:none;z-index:60;opacity:.6;width:max(46px,10vmin);height:max(46px,10vmin);top:auto;left:auto;font-size:max(14px,3vmin)}
+body.zoom #aBtn{left:auto;top:auto;right:max(12px,4vmin);bottom:calc(max(12px,4vmin) + max(26px,5vmin))}
+body.zoom #bBtn{left:auto;top:auto;right:calc(max(12px,4vmin) + max(52px,11vmin));bottom:max(12px,4vmin)}
+body.zoom #zoomClose{display:block;position:fixed;top:10px;right:10px;z-index:70;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px;cursor:pointer}
+@media (hover:hover) and (pointer:fine){body.zoom .pad,body.zoom .btn{display:none}}   /* パソコン（マウス）ではキーボードで操作するので重ねない */
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
 </style>
 </head>
 <body>
-<h1>もりのモンスター <small>v1.4 ミドリバタウン</small> <button id="muteBtn" type="button">♪ 音 オン</button></h1>
+<h1>もりのモンスター <small>v1.5 ミドリバタウン</small> <button id="muteBtn" type="button">♪ 音 オン</button> <button id="zoomBtn" class="hbtn" type="button">⛶ 拡大</button></h1>
 <div class="console">
   <div class="face">
   <div id="wrap">
@@ -89,6 +101,7 @@ button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
   </div>
   <div class="sys" aria-hidden="true"><span></span><span></span></div>
 </div>
+<button id="zoomClose" type="button" aria-label="拡大をやめる">×</button>
 <p class="help">矢印：移動　Z：決定　X：戻る・押しながらで走る</p>
 <script src="lib/phaser.min.js"></script>
 <script src="sound.js"></script>

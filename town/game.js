@@ -768,7 +768,19 @@ new Phaser.Game({
   scene: [Town, Battle],
 });
 
-window.__mm = { G, town: () => scene };   // 動作確認用（ブラウザの開発者ツールから状態を見る）
+window.__mm = { G, town: () => scene };
+// 拡大：ゲーム画面だけをブラウザいっぱいに（全画面に対応していれば全画面にもする）。× か Esc で戻る
+const zoom = on => {
+  document.body.classList.toggle('zoom', on);
+  try {
+    if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  } catch (e) { /* 全画面にできない環境では、ブラウザの中で大きくするだけ */ }
+};
+document.getElementById('zoomBtn').addEventListener('click', e => { zoom(true); e.currentTarget.blur(); });
+document.getElementById('zoomClose').addEventListener('click', () => zoom(false));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('zoom'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('zoom')) zoom(false); });   // 動作確認用（ブラウザの開発者ツールから状態を見る）
 const muteBtn = document.getElementById('muteBtn');
 const showMute = () => { muteBtn.textContent = Sound.muted ? '♪ 音 オフ' : '♪ 音 オン'; };
 muteBtn.addEventListener('click', () => { Sound.init(); Sound.setMuted(!Sound.muted); showMute(); muteBtn.blur(); });
