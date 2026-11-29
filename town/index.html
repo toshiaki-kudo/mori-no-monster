@@ -15,7 +15,7 @@
 :root{color-scheme:light dark;--case:light-dark(#24402c,#101c14);--body2:#4f9a5c;--berry:#c8384f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--case);font-family:"DotGothic16","Hiragino Kaku Gothic ProN",system-ui,sans-serif;color:#eef5e6;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px 12px 16px;gap:10px}
+body{margin:0;background:var(--case);font-family:"DotGothic16","Hiragino Kaku Gothic ProN",system-ui,sans-serif;color:#eef5e6;overflow-x:clip;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 12px 16px;gap:10px}
 h1{font-size:20px;margin:0;font-weight:400;opacity:.9}
 h1 small{font-size:13px;opacity:.7}
 .console{container-type:inline-size;position:relative;width:min(100%,640px,calc((100dvh - 110px) * 100 / 172.8));aspect-ratio:100/172.8;background:var(--body2);border-radius:4cqw 4cqw 8cqw 8cqw}
@@ -81,9 +81,9 @@ body:not(.zoom) .face{position:static;background:none;padding:0;border-radius:0;
 body:not(.zoom) .face #wrap{position:relative;left:auto;right:auto;top:auto;width:100%;border-radius:4px}
 body:not(.zoom) .ctrl{display:flex;justify-content:space-between;align-items:center;padding:0 6px}   /* スマホ：画面の下に十字キーとA・B */
 body:not(.zoom) .pad{position:static;transform:none;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)}
-body:not(.zoom) .ab{display:flex;gap:14px;align-items:flex-end;transform:rotate(-20deg)}
+body:not(.zoom) .ab{display:flex;gap:14px;align-items:flex-start;transform:none}   /* 傾けずに、Bを下へずらして斜めに並べる（文字はまっすぐ） */
 body:not(.zoom) .btn{position:static;transform:none;width:58px;height:58px;font-size:18px}
-body:not(.zoom) #bBtn{margin-bottom:-16px}
+body:not(.zoom) #bBtn{margin:24px 0 0}
 .sys{display:none}
 @media (hover:hover) and (pointer:fine){body:not(.zoom) .ctrl{display:none}}   /* パソコン：キーボードで操作するのでボタンは出さない */   /* パソコン（マウス）ではキーボードで操作するので重ねない */
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
