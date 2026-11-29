@@ -20,7 +20,7 @@ h1{font-size:20px;margin:0;font-weight:400;opacity:.9}
 h1 small{font-size:13px;opacity:.7}
 .console{container-type:inline-size;position:relative;width:min(100%,640px,calc((100dvh - 110px) * 100 / 170));aspect-ratio:100/170;background:var(--body2);border-radius:4cqw}
 /* ゲームボーイカラーの寸法の比率（横78mm×縦133mm ≒ 100:170）に合わせ、部品は本体の幅（cqw）に対する割合で置く */
-.face{position:absolute;left:9cqw;right:9cqw;top:9cqw;background:#22272c;border-radius:3cqw;padding:6cqw}   /* 画面の枠：幅は本体の約82％、黒縁は上下左右同じ */
+.face{position:absolute;left:9cqw;right:9cqw;top:9cqw;background:#22272c;border-radius:3cqw;padding:8cqw 9cqw 22cqw}   /* 画面の枠：本体の上から約48％まで。本物と同じく下の縁が太い */
 #wrap{position:relative;width:100%;aspect-ratio:3/2;background:#000;border-radius:2px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #screen{position:absolute;inset:0}
 #screen canvas{image-rendering:pixelated;image-rendering:crisp-edges}
@@ -49,19 +49,18 @@ h1 small{font-size:13px;opacity:.7}
 #dlg.done .next{opacity:1;animation:bob .6s steps(2) infinite}
 @keyframes bob{50%{transform:translateY(.15em)}}
 .ctrl{display:contents}
-.pad{position:absolute;left:24cqw;top:106cqw;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,9.3cqw);grid-template-rows:repeat(3,9.3cqw)}   /* 十字キー：中心は横24％・縦62％ */
+.pad{position:absolute;left:23cqw;top:106cqw;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,9.3cqw);grid-template-rows:repeat(3,9.3cqw)}   /* 十字キー：中心は横23％・縦62％ */
 .pad button,.btn{font:inherit;border:0;cursor:pointer;touch-action:none}
 .pad button{background:#22272c;color:#4a525b;font-size:3cqw}
 .pad button:active{background:#363c43}
 .pad [data-d=up]{grid-area:1/2;border-radius:1.4cqw 1.4cqw 0 0}.pad [data-d=left]{grid-area:2/1;border-radius:1.4cqw 0 0 1.4cqw}
 .pad [data-d=right]{grid-area:2/3;border-radius:0 1.4cqw 1.4cqw 0}.pad [data-d=down]{grid-area:3/2;border-radius:0 0 1.4cqw 1.4cqw}
 .pad i{grid-area:2/2;background:#22272c}
-.ab{position:absolute;left:74cqw;top:102cqw;transform:translate(-50%,-50%) rotate(-25deg);display:flex;gap:4cqw;align-items:flex-end}   /* A・B：十字キーより少し上、斜めに並ぶ */
-.btn{width:13cqw;height:13cqw;border-radius:50%;background:var(--berry);color:rgba(255,255,255,.85);font-size:4cqw}
-.btn span{display:inline-block;transform:rotate(25deg)}
-#bBtn{margin-bottom:-4cqw}
+.ab{display:contents}
+.btn{position:absolute;transform:translate(-50%,-50%);width:13cqw;height:13cqw;border-radius:50%;background:var(--berry);color:rgba(255,255,255,.85);font-size:4cqw}
+#aBtn{left:85cqw;top:100.5cqw}#bBtn{left:72cqw;top:107.5cqw}   /* A：右上（横85％・縦59％）、B：その左下（横72％・縦63％） */
 .btn:active{background:#a52a40}
-.sys{position:absolute;left:0;right:0;top:128cqw;display:flex;justify-content:center;gap:6cqw}   /* SELECT・START：縦77％あたり */
+.sys{position:absolute;left:0;right:0;top:128cqw;display:flex;justify-content:center;gap:8cqw}   /* SELECT・START：横40％と60％、縦76％ */
 .sys span{display:flex;flex-direction:column;align-items:center;gap:1.6cqw;color:#2a4f31;font-size:2.2cqw;letter-spacing:.1em}
 .sys span::before{content:"";width:10cqw;height:2.4cqw;border-radius:2cqw;background:#22272c}
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
@@ -86,7 +85,7 @@ button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
   </div>
   <div class="ctrl">
     <div class="pad"><button data-d="up" aria-label="上">▲</button><button data-d="left" aria-label="左">◀</button><i></i><button data-d="right" aria-label="右">▶</button><button data-d="down" aria-label="下">▼</button></div>
-    <div class="ab"><button class="btn" id="bBtn" aria-label="Bボタン（おしながらで はしる）"><span>B</span></button><button class="btn" id="aBtn" aria-label="Aボタン"><span>A</span></button></div>
+    <div class="ab"><button class="btn" id="bBtn" aria-label="Bボタン（おしながらで はしる）">B</button><button class="btn" id="aBtn" aria-label="Aボタン">A</button></div>
   </div>
   <div class="sys" aria-hidden="true"><span>SELECT</span><span>START</span></div>
 </div>
