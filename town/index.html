@@ -21,7 +21,8 @@ h1 small{font-size:13px;opacity:.7}
 .console{container-type:inline-size;position:relative;width:min(100%,640px,calc((100dvh - 110px) * 100 / 172.8));aspect-ratio:100/172.8;background:var(--body2);border-radius:4cqw 4cqw 8cqw 8cqw}
 /* ゲームボーイカラーの正面の写真から、本体の幅を100として各部品の位置・大きさを測って合わせた（cqw＝本体の幅の1％） */
 .face{position:absolute;left:6.4cqw;right:6.4cqw;top:7.2cqw;height:76.8cqw;background:#22272c;border-radius:2.4cqw 2.4cqw 6cqw 6cqw}   /* 画面の枠：左右6.4、上端7.2〜下端84 */
-.face #wrap{position:absolute;left:7.6cqw;right:7.6cqw;top:11.2cqw;width:auto}   /* 画面：本物の画面と同じ高さの範囲（中心の高さ約42）に、3:2で幅72 */
+.face #wrap{position:absolute;left:7.6cqw;right:7.6cqw;top:11.2cqw;width:auto}
+.face .name{position:absolute;left:0;right:0;top:68cqw;transform:translateY(-50%);margin:0;text-align:center;color:#aeb6be;font:700 4cqw/1 system-ui,sans-serif;letter-spacing:.18em}   /* 画面の下の黒縁の真ん中。フラットな1色 */   /* 画面：本物の画面と同じ高さの範囲（中心の高さ約42）に、3:2で幅72 */
 #wrap{position:relative;width:100%;aspect-ratio:3/2;background:#000;border-radius:2px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #screen{position:absolute;inset:0}
 #screen canvas{image-rendering:pixelated;image-rendering:crisp-edges}
@@ -83,6 +84,7 @@ button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
     <div id="menu" hidden></div>
     <div id="toast" hidden></div>
   </div>
+    <p class="name" aria-hidden="true">GAME GUY</p>
   </div>
   <div class="ctrl">
     <div class="pad"><button data-d="up" aria-label="上">▲</button><button data-d="left" aria-label="左">◀</button><i></i><button data-d="right" aria-label="右">▶</button><button data-d="down" aria-label="下">▼</button></div>
