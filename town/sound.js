@@ -43,36 +43,54 @@ window.Sound = (() => {
   /* ---------- 曲 ---------- */
   const bars = (...b) => b.flat();
   const SONGS = {
-    // 町：のどかな長調（ハ長調・112BPM）
-    town: { bpm: 112, loop: true, tracks: [
+    // 町：哀愁のある短調（イ短調・92BPM）。途中で一度明るい和音に転じて、また切なく戻る
+    town: { bpm: 92, loop: true, tracks: [
       { type: 'square', vol: 0.5, notes: bars(
-        [['E5', 1], ['G5', .5], ['A5', .5], ['G5', 1], ['E5', 1]], [['D5', 1], ['E5', .5], ['D5', .5], ['C5', 2]],
-        [['E5', 1], ['G5', .5], ['A5', .5], ['C6', 1], ['A5', 1]], [['G5', 3], ['R', 1]],
-        [['A5', 1], ['G5', .5], ['E5', .5], ['D5', 1], ['C5', 1]], [['D5', 1], ['E5', .5], ['G5', .5], ['A5', 2]],
-        [['G5', 1], ['E5', .5], ['D5', .5], ['C5', 1], ['D5', 1]], [['C5', 3], ['R', 1]]) },
-      { type: 'triangle', vol: 0.9, notes: bars(
-        [['C3', 1], ['G3', 1], ['E3', 1], ['G3', 1]], [['F2', 1], ['C3', 1], ['A2', 1], ['C3', 1]],
-        [['C3', 1], ['G3', 1], ['A2', 1], ['E3', 1]], [['G2', 1], ['D3', 1], ['B2', 1], ['D3', 1]],
-        [['F2', 1], ['C3', 1], ['A2', 1], ['C3', 1]], [['D3', 1], ['A3', 1], ['F3', 1], ['A3', 1]],
-        [['G2', 1], ['D3', 1], ['B2', 1], ['G2', 1]], [['C3', 1], ['G3', 1], ['C3', 2]]) },
-      { type: 'drum', vol: 0.35, notes: Array(8).fill([['h', .5], ['h', .5], ['h', .5], ['h', .5], ['h', .5], ['h', .5], ['h', .5], ['h', .5]]).flat() },
+        [['E5', 1.5], ['D5', .5], ['C5', 1], ['B4', 1]], [['A4', 2], ['C5', 1], ['E5', 1]],
+        [['G5', 1.5], ['F5', .5], ['E5', 1], ['D5', 1]], [['D5', 3], ['R', 1]],
+        [['E5', 1.5], ['D5', .5], ['C5', 1], ['B4', 1]], [['A4', 1], ['C5', 1], ['F5', 1], ['E5', 1]],
+        [['D5', 1.5], ['E5', .5], ['D5', 1], ['B4', 1]], [['G#4', 3], ['R', 1]],
+        [['A5', 1.5], ['G5', .5], ['F5', 1], ['E5', 1]], [['D5', 1.5], ['E5', .5], ['F5', 1], ['G5', 1]],
+        [['E5', 1.5], ['D5', .5], ['B4', 1], ['G4', 1]], [['A4', 2], ['C5', 1], ['E5', 1]],
+        [['F5', 1.5], ['E5', .5], ['D5', 1], ['A4', 1]], [['B4', 1.5], ['C5', .5], ['D5', 1], ['G5', 1]],
+        [['E5', 1], ['D5', 1], ['C5', 1], ['B4', 1]], [['B4', 2], ['G#4', 1], ['R', 1]]) },
+      { type: 'square', vol: 0.22, notes: bars(   // 柔らかい和音（主旋律の下で鳴らす）
+        [['C5', 2], ['A4', 2]], [['A4', 2], ['C5', 2]], [['E4', 2], ['G4', 2]], [['D4', 2], ['B4', 2]],
+        [['C5', 2], ['A4', 2]], [['A4', 2], ['F4', 2]], [['B4', 2], ['D5', 2]], [['G#4', 2], ['B4', 2]],
+        [['A4', 2], ['C5', 2]], [['B4', 2], ['D5', 2]], [['G4', 2], ['B4', 2]], [['A4', 2], ['C5', 2]],
+        [['F4', 2], ['A4', 2]], [['G4', 2], ['B4', 2]], [['G4', 2], ['E4', 2]], [['G#4', 2], ['B4', 2]]) },
+      { type: 'triangle', vol: 0.9, notes: [
+        ['A2', 'E3', 'A3'], ['F2', 'C3', 'F3'], ['C3', 'G3', 'C4'], ['G2', 'D3', 'G3'],
+        ['A2', 'E3', 'A3'], ['F2', 'C3', 'F3'], ['G2', 'D3', 'G3'], ['E2', 'B2', 'E3'],
+        ['F2', 'C3', 'F3'], ['G2', 'D3', 'G3'], ['E2', 'B2', 'E3'], ['A2', 'E3', 'A3'],
+        ['D2', 'A2', 'D3'], ['G2', 'D3', 'G3'], ['C3', 'G3', 'C4'], ['E2', 'B2', 'E3'],
+      ].map(([r, f, o]) => [[r, .5], [f, .5], [o, .5], [f, .5], [r, .5], [f, .5], [o, .5], [f, .5]]).flat() },
+      { type: 'drum', vol: 0.3, notes: Array(16).fill([['k', 1], ['h', 1], ['R', 1], ['h', 1]]).flat() },
     ] },
-    // バトル：テンポの速い短調（イ短調・150BPM）
-    battle: { bpm: 150, loop: true, tracks: [
+    // バトル：緊張感のある速い短調（ニ短調・168BPM）
+    battle: { bpm: 168, loop: true, tracks: [
       { type: 'square', vol: 0.5, notes: bars(
-        [['A4', .5], ['A4', .5], ['C5', .5], ['E5', .5], ['A5', 1], ['G5', .5], ['E5', .5]],
-        [['F5', .5], ['E5', .5], ['D5', .5], ['C5', .5], ['D5', 1], ['E5', 1]],
-        [['A4', .5], ['A4', .5], ['C5', .5], ['E5', .5], ['A5', 1], ['B5', .5], ['C6', .5]],
-        [['B5', 1], ['G5', 1], ['E5', 2]],
-        [['F5', .5], ['F5', .5], ['A5', .5], ['F5', .5], ['C6', 1], ['A5', 1]],
-        [['G5', .5], ['G5', .5], ['B5', .5], ['G5', .5], ['D6', 1], ['B5', 1]],
-        [['A5', .5], ['G5', .5], ['F5', .5], ['E5', .5], ['D5', .5], ['C5', .5], ['B4', .5], ['C5', .5]],
-        [['E5', 2], ['E5', 1], ['R', 1]]) },
-      { type: 'triangle', vol: 0.9, notes: ['A2', 'D2', 'A2', 'E2', 'F2', 'G2', 'D2', 'E2'].map(r => {
-        const hi = r[0] + (Number(r[1]) + 1);
-        return [[r, .5], [hi, .5], [r, .5], [hi, .5], [r, .5], [hi, .5], [r, .5], [hi, .5]];
-      }).flat() },
-      { type: 'drum', vol: 0.5, notes: Array(8).fill([['k', .5], ['h', .5], ['s', .5], ['h', .5], ['k', .5], ['k', .5], ['s', .5], ['h', .5]]).flat() },
+        [['D5', .5], ['F5', .5], ['A5', .5], ['D6', .5], ['C6', .5], ['A5', .5], ['F5', .5], ['A5', .5]],
+        [['Bb5', 1], ['A5', .5], ['G5', .5], ['F5', 1], ['D5', 1]],
+        [['E5', .5], ['G5', .5], ['C6', .5], ['E6', .5], ['D6', .5], ['C6', .5], ['Bb5', .5], ['G5', .5]],
+        [['A5', 1.5], ['G5', .5], ['F5', .5], ['E5', .5], ['C#5', 1]],
+        [['D5', .5], ['D5', .25], ['D5', .25], ['F5', .5], ['A5', .5], ['D6', 1], ['C6', .5], ['A5', .5]],
+        [['Bb5', .5], ['A5', .5], ['G5', .5], ['F5', .5], ['G5', 1], ['D5', 1]],
+        [['G5', .5], ['A5', .5], ['Bb5', .5], ['D6', .5], ['C6', .5], ['Bb5', .5], ['A5', .5], ['G5', .5]],
+        [['A5', 2], ['E5', 1], ['C#5', 1]],
+        [['F5', .5], ['Bb5', .5], ['D6', .5], ['Bb5', .5], ['F5', .5], ['Bb5', .5], ['D6', .5], ['F6', .5]],
+        [['E6', 1], ['D6', .5], ['C6', .5], ['G5', 1], ['E5', 1]],
+        [['A5', .5], ['C6', .5], ['E6', .5], ['C6', .5], ['A5', .5], ['E5', .5], ['C5', .5], ['E5', .5]],
+        [['F5', 1], ['E5', .5], ['D5', .5], ['A4', 1], ['D5', 1]],
+        [['D5', .5], ['F5', .5], ['Bb5', .5], ['D6', .5], ['C6', 1], ['Bb5', 1]],
+        [['E5', .5], ['G5', .5], ['C6', .5], ['E6', .5], ['D6', 1], ['C6', 1]],
+        [['C#6', 1], ['A5', .5], ['E5', .5], ['C#5', 1], ['E5', 1]],
+        [['A5', 1], ['R', .5], ['A5', .25], ['A5', .25], ['A5', 1], ['R', 1]]) },
+      { type: 'square', vol: 0.25, notes: ['F4', 'D4', 'E4', 'C#4', 'F4', 'D4', 'Bb3', 'C#4', 'D4', 'E4', 'C4', 'F4', 'D4', 'E4', 'C#4', 'C#4']
+        .map(n => [['R', .5], [n, .5], ['R', .5], [n, .5], ['R', .5], [n, .5], ['R', .5], [n, .5]]).flat() },   // 裏拍で刻む和音
+      { type: 'triangle', vol: 0.9, notes: ['D2', 'Bb1', 'C2', 'A1', 'D2', 'Bb1', 'G1', 'A1', 'Bb1', 'C2', 'A1', 'D2', 'Bb1', 'C2', 'A1', 'A1']
+        .map(r => { const hi = r.slice(0, -1) + (Number(r.slice(-1)) + 1); return [[r, .5], [hi, .5], [r, .5], [hi, .5], [r, .5], [hi, .5], [r, .5], [hi, .5]]; }).flat() },
+      { type: 'drum', vol: 0.55, notes: Array(16).fill([['k', .5], ['h', .5], ['s', .5], ['h', .5], ['k', .5], ['k', .5], ['s', .5], ['h', .25], ['h', .25]]).flat() },
     ] },
     // 勝利・捕獲のジングル（ループしない）
     win: { bpm: 160, loop: false, tracks: [
@@ -151,5 +169,40 @@ window.Sound = (() => {
     try { localStorage.setItem('morimon_mute', m ? '1' : '0'); } catch (e) {}
     if (master) master.gain.value = m ? 0 : 0.16;
   }
-  return { play, stopMusic, sfx, init, setMuted, get muted() { return muted; }, get current() { return current; } };
+  // 曲を音声ファイル（WAV）に書き出す：試聴用。ゲーム中の鳴らし方と同じ音の作り方を使う
+  async function render(name, loops = 1, rate = 22050) {
+    const song = SONGS[name], beat = 60 / song.bpm;
+    const total = Math.max(...song.tracks.map(t => t.notes.reduce((a, n) => a + n[1], 0)));
+    const len = total * beat * loops + 1;
+    const keep = [ctx, master, musicGain, noiseBuf];
+    const off = new OfflineAudioContext(1, Math.ceil(len * rate), rate);
+    ctx = off; master = off.createGain(); master.gain.value = 0.5; master.connect(off.destination);
+    musicGain = off.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master);
+    noiseBuf = off.createBuffer(1, rate, rate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    for (let l = 0; l < loops; l++) song.tracks.forEach(tr => {
+      let t = 0.02 + l * total * beat;
+      for (const [n, b] of tr.notes) {
+        const dur = b * beat;
+        if (n !== 'R') {
+          if (tr.type === 'drum') {
+            if (n === 'k') tone('sine', 150, t, 0.12, tr.vol * 1.6, musicGain, 45);
+            if (n === 's') noise(t, 0.12, tr.vol * 0.9, musicGain, 1000, 6000, 2000);
+            if (n === 'h') noise(t, 0.04, tr.vol * 0.4, musicGain, 6000);
+          } else tone(tr.type, freq(n), t, dur * 0.92, tr.vol * (tr.type === 'triangle' ? 0.9 : 0.35), musicGain);
+        }
+        t += dur;
+      }
+    });
+    [ctx, master, musicGain, noiseBuf] = keep;
+    const buf = await off.startRendering(), pcm = buf.getChannelData(0);
+    const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) out.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVEfmt '); out.setUint32(16, 16, true);
+    out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true);
+    out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, pcm.length * 2, true);
+    for (let i = 0; i < pcm.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);
+    return new Uint8Array(out.buffer);
+  }
+  return { play, stopMusic, sfx, init, setMuted, render, get muted() { return muted; }, get current() { return current; } };
 })();
