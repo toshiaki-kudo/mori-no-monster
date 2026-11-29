@@ -221,20 +221,29 @@ def building(wt, roof, roofd, roofl, wall, walld, lab=False):
     box(im, door_x - 2, 62, door_x + 15, 63, c(208, 200, 184), k)      # 玄関の段
     return im
 
-# ---------- 段差（v1.0）：上から下へ飛び降りるだけの一方通行 ----------
-# 草地の下端に、明るい縁 → 濃い土手 → 足元の影。左右の端は丸める
+# ---------- 段差（v1.0.5）：上から下へ飛び降りるだけの一方通行 ----------
+# 上の縁は草（少し垂れ下がる）、側面は土の茶色に縦すじ、下にこげ茶の輪郭と草の影。左右の端は丸める
+DIRT = dict(d0=(96, 64, 40, 255), d1=(136, 96, 60, 255), d2=(176, 132, 84, 255), d3=(208, 168, 112, 255))
 def ledge(part='mid'):
     im = grass(0)
+    drip = [0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0]          # 草の縁が垂れる位置（16列でつながる）
+    crack = {2: 10, 6: 12, 11: 9, 14: 11}                            # 側面のすじ：列 → 下端の行（長さを不ぞろいに）
     for x in range(16):
-        px(im, x, 6, C['g4']); px(im, x, 7, C['g3'])               # 段差の上の縁（明るい）
-        for y in range(8, 12):                                      # 土手の面：濃い緑に縦すじ
-            px(im, x, y, C['t1'] if x % 4 == 1 else C['g0'])
-        px(im, x, 12, C['t0'])                                      # 下端の輪郭
-        px(im, x, 13, C['g2']); px(im, x, 14, C['g2'] if x % 2 else C['g1'])   # 足元の影
+        px(im, x, 4, C['g4']); px(im, x, 5, C['g3'])                # 段差の上の縁（明るい草）
+        px(im, x, 6, C['g2'] if drip[x] else DIRT['d1'])             # 縁の影：垂れた草 or 側面の一番上（濃い土）
+        if drip[x]: px(im, x, 7, C['g0'])
+        for y in range(7 + drip[x], 13):                             # 側面：土の色。上は明るく、下ほど暗く
+            px(im, x, y, DIRT['d3'] if y <= 8 else DIRT['d2'])
+        if x in crack:
+            for y in range(8, crack[x]): px(im, x, y, DIRT['d1'])   # 不ぞろいなすじ
+        px(im, x, 13, DIRT['d0'])                                    # 下端の輪郭
+        px(im, x, 14, C['g0'] if x % 2 else C['g2']); px(im, x, 15, C['g2'])   # 足元の影
     if part in ('left', 'right'):                                   # 端は斜めに落として丸める
+        keep = grass(0)
         for i in range(4):
             x = i if part == 'left' else 15 - i
-            keep = grass(0)
-            for y in range(6, 6 + (4 - i) * 2): px(im, x, y, keep.getpixel((x, y)))
-            px(im, x, 6 + (4 - i) * 2, C['g4'] if i else C['g3'])
+            top = 4 + (4 - i) * 2
+            for y in range(4, min(top, 16)): px(im, x, y, keep.getpixel((x, y)))
+            if top < 16: px(im, x, top, C['g4'])
+            if top + 1 < 14: px(im, x, top + 1, DIRT['d0'])
     return im
