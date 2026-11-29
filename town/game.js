@@ -112,9 +112,14 @@ document.addEventListener('keyup', e => {
 window.addEventListener('blur', () => { input.order.length = 0; input.run = false; });
 document.querySelectorAll('[data-d]').forEach(b => {
   const d = b.dataset.d;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); dirDown(d); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} dirDown(d); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, () => press(d, false)));
+  b.addEventListener('contextmenu', e => e.preventDefault());   // 長押しでメニューが出ないように
 });
+// スマホで長押しすると「指を離した」合図が届かないことがある → どこで指が離れても・中断されても、十字キーを全部離す
+const releasePad = () => ['up', 'down', 'left', 'right'].forEach(d => press(d, false));
+['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, e => { if (!e.touches || !e.touches.length) releasePad(); }, true));
+document.addEventListener('visibilitychange', releasePad);
 document.getElementById('aBtn').addEventListener('pointerdown', e => { e.preventDefault(); pressA(); });
 const bBtn = document.getElementById('bBtn');
 bBtn.addEventListener('pointerdown', e => { e.preventDefault(); input.run = true; pressB(); });

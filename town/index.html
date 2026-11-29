@@ -64,7 +64,7 @@ h1 small{font-size:13px;opacity:.7}
 .sys{position:absolute;left:43cqw;right:43cqw;top:142.8cqw;display:flex;justify-content:space-between}   /* SELECT・START：中心(43, 142.8)と(57, 142.8)。文字なし */
 .sys span{width:10cqw;height:3.2cqw;margin:-1.6cqw -5cqw 0;border-radius:2cqw;background:#22272c}
 /* v1.6：外側の本体は表示しない。ゲーム画面だけを大きく（ブラウザの高さに収まる範囲で最大） */
-.console{width:min(100%,calc((100dvh - 112px) * 1.5));aspect-ratio:auto;background:none;border-radius:0;display:flex;flex-direction:column;gap:18px}
+.console{width:min(100%,calc((100dvh - 112px) * 1.5));aspect-ratio:auto;background:none;border-radius:0;display:flex;flex-direction:column;gap:40px}
 .face{position:static;background:none;padding:0;border-radius:0;height:auto}
 .face #wrap{position:relative;left:auto;right:auto;top:auto;width:100%;border-radius:4px}
 .ctrl{display:flex;justify-content:space-between;align-items:center;padding:0 6px}   /* スマホ：画面の下に十字キーとA・B */
@@ -74,7 +74,8 @@ h1 small{font-size:13px;opacity:.7}
 #bBtn{margin:24px 0 0}
 .sys{display:none}
 @media (hover:hover) and (pointer:fine){.ctrl{display:none}}
-@media not ((hover:hover) and (pointer:fine)){.help{display:none}}   /* キーボードの説明は、タッチ操作の端末（スマホなど）では出さない */   /* パソコン：キーボードで操作するのでボタンは出さない */   /* パソコン（マウス）ではキーボードで操作するので重ねない */
+@media not ((hover:hover) and (pointer:fine)){.help{display:none}body{gap:40px}}   /* スマホ：タイトル↔画面も、画面↔ボタンと同じ40px */   /* キーボードの説明は、タッチ操作の端末（スマホなど）では出さない */   /* パソコン：キーボードで操作するのでボタンは出さない */   /* パソコン（マウス）ではキーボードで操作するので重ねない */
+.ctrl,.ctrl *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}   /* 長押しで文字選択・メニューが出ないように */
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
 </style>
