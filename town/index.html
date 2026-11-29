@@ -18,9 +18,9 @@
 body{margin:0;background:var(--case);font-family:"DotGothic16","Hiragino Kaku Gothic ProN",system-ui,sans-serif;color:#eef5e6;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px 12px 16px;gap:10px}
 h1{font-size:20px;margin:0;font-weight:400;opacity:.9}
 h1 small{font-size:13px;opacity:.7}
-.console{container-type:inline-size;position:relative;width:min(100%,640px,calc((100dvh - 110px) * 100 / 172.8));aspect-ratio:100/172.8;background:var(--body2);border-radius:4cqw}   /* 角丸は上下左右同じ */
+.console{container-type:inline-size;position:relative;width:min(100%,640px,calc((100dvh - 110px) * 100 / 172.8));aspect-ratio:100/172.8;background:var(--body2);border-radius:4cqw 4cqw 8cqw 8cqw}
 /* ゲームボーイカラーの正面の写真から、本体の幅を100として各部品の位置・大きさを測って合わせた（cqw＝本体の幅の1％） */
-.face{position:absolute;left:6.4cqw;right:6.4cqw;top:7.2cqw;height:76.8cqw;background:#22272c;border-radius:2.4cqw}   /* 画面の枠：左右6.4、上端7.2〜下端84 */
+.face{position:absolute;left:6.4cqw;right:6.4cqw;top:7.2cqw;height:76.8cqw;background:#22272c;border-radius:2.4cqw 2.4cqw 6cqw 6cqw}   /* 画面の枠：左右6.4、上端7.2〜下端84 */
 .face #wrap{position:absolute;left:7.6cqw;right:7.6cqw;top:11.2cqw;width:auto}   /* 画面：本物の画面と同じ高さの範囲（中心の高さ約42）に、3:2で幅72 */
 #wrap{position:relative;width:100%;aspect-ratio:3/2;background:#000;border-radius:2px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #screen{position:absolute;inset:0}
