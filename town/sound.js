@@ -388,7 +388,7 @@ window.Sound = (() => {
       case 'throw': tone('triangle', 300, t, 0.25, 0.5, o, 900); break;
       case 'shake': tone('triangle', 260, t, 0.06, 0.6, o); tone('triangle', 200, t + 0.08, 0.06, 0.6, o); break;
       case 'levelup': ['C6', 'E6', 'G6', 'C7'].forEach((n, i) => tone('square', freq(n), t + i * 0.07, 0.09, 0.3, o)); break;
-      case 'run': tone('square', 600, t, 0.25, 0.25, o, 1500); break;
+      case 'run': tone('triangle', 520, t, 0.3, 0.32, o, 1100); break;   // 柔らかい音で上がっていく（角の立った矩形波だと大きく聞こえた）
       case 'stat': tone('square', 500, t, 0.2, 0.25, o, 1000); break;
       case 'jump': tone('triangle', 330, t, 0.16, 0.5, o, 660); break;   // 段差を飛び降りる
       case 'statdown': tone('square', 900, t, 0.2, 0.25, o, 300); break;
