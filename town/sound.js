@@ -137,6 +137,7 @@ window.Sound = (() => {
     'Am7': ['A2', ['A3', 'C4', 'E4', 'G4']], 'Dm7': ['D3', ['D4', 'F4', 'A4', 'C5']],
     'Gm7': ['G2', ['G3', 'Bb3', 'D4', 'F4']], 'D7': ['D3', ['D4', 'F#4', 'A4', 'C5']],
     'F△7': ['F2', ['F3', 'A3', 'C4', 'E4']], 'Bbm': ['Bb2', ['Bb3', 'Db4', 'F4', 'Bb4']],
+    'C#m': ['C#3', ['C#4', 'E4', 'G#4', 'C#5']], 'B': ['B2', ['B3', 'D#4', 'F#4', 'B4']],
     'Db': ['Db3', ['Db4', 'F4', 'Ab4', 'Db5']], 'Eb': ['Eb3', ['Eb4', 'G4', 'Bb4', 'Eb5']],
     'Cm': ['C3', ['C4', 'Eb4', 'G4', 'C5']], 'Ab': ['Ab2', ['Ab3', 'C4', 'Eb4', 'Ab4']],
     'Bb': ['Bb2', ['Bb3', 'D4', 'F4', 'Bb4']], 'G': ['G2', ['G3', 'B3', 'D4', 'G4']],
@@ -183,29 +184,34 @@ window.Sound = (() => {
     [['C5', 1.5], ['A4', .5], ['D5', 1], ['C5', 1]],
     [['Bb4', 1], ['A4', 1], ['G4', 2]],
   ]);
-  // バトル：ハ短調・164BPM。ロックではなく「勇ましいブラスバンド」寄りに。
-  // 3+3+2 の跳ねるリズム、6小節目で半音上の D♭ に飛ぶ意外性、15小節目で C を長調にして一瞬明るく光らせる
-  const BATTLE = ['Cm', 'Cm', 'Ab', 'Bb', 'Cm', 'Db', 'Bb', 'G',
-                  'Ab', 'Bb', 'Eb', 'Cm', 'Ab', 'Bb', 'C', 'G7'];
-  // メロディは和音の音を跳ねて回るのではなく、音階をなめらかに進み、拍の手前に食い込むリズムで歌わせる
-  const battleLead = flat([
-    [['C5', .5], ['D5', .5], ['Eb5', 1], ['D5', .5], ['Eb5', .5], ['G5', 1]],
-    [['F5', .75], ['Eb5', .75], ['D5', .5], ['Eb5', 1.5], ['G5', .5]],
-    [['Ab5', 1.5], ['G5', .5], ['F5', .5], ['Eb5', .5], ['C5', 1]],
-    [['D5', .5], ['Eb5', .5], ['F5', 1.5], ['Eb5', .5], ['D5', .5], ['Bb4', .5]],
-    [['C5', 2.5], ['R', .5], ['G4', .5], ['C5', .5]],
-    [['Db5', .75], ['C5', .75], ['Db5', .5], ['F5', 1.5], ['Ab5', .5]],
-    [['G5', .75], ['F5', .75], ['D5', .5], ['F5', 1], ['Bb5', 1]],
-    [['B5', 1.5], ['Ab5', .5], ['G5', .5], ['F5', .5], ['D5', 1]],
-    [['Eb5', .5], ['F5', .5], ['G5', .5], ['Ab5', 2], ['C6', .5]],
-    [['Bb5', .75], ['Ab5', .75], ['G5', .5], ['F5', 1.5], ['D5', .5]],
-    [['Eb5', .5], ['F5', .5], ['G5', 1], ['Bb5', 1], ['Ab5', .5], ['G5', .5]],
-    [['G5', 3], ['R', .5], ['G5', .5]],
-    [['Ab5', .75], ['G5', .75], ['Ab5', .5], ['C6', 1.5], ['Bb5', .5]],
-    [['Ab5', .75], ['G5', .75], ['F5', .5], ['D6', 1.5], ['C6', .5]],
-    [['C6', .5], ['B5', .5], ['C6', .5], ['D6', .5], ['E6', 2]],
-    [['D6', .75], ['C6', .75], ['B5', .5], ['G5', 1], ['F5', .5], ['D5', .5]],
+  // バトル：ハ短調・168BPM。ポケモンの戦闘曲によくある「型」を入れる（メロディ自体はこのゲームのオリジナル）
+  //  ①最初に1回だけ鳴るイントロ（高い音から半音ずつ駆け下りる → 低音が「ダッ・ダッ・ダーン」で溜める）
+  //  ②休まない低音（オクターブで刻み、和音が変わる直前は半音で滑り込む）
+  //  ③短いモチーフを高さを変えて繰り返す（ゼクエンツ）　④後半で曲ごと半音上がる　⑤裏で細かく走る分散和音
+  const sh = (notes, s) => notes.map(([n, b]) => [n === 'R' ? n : up(n, s), b]);
+  const BATTLE = ['Cm', 'Cm', 'Bb', 'Bb', 'Ab', 'Ab', 'G', 'G',
+                  'C#m', 'C#m', 'B', 'B', 'Fm', 'G', 'Ab', 'G7'];   // 9〜12小節目は 1〜4小節目を半音上げたもの
+  const motif = flat([   // 2小節のモチーフ（Cm）と、それを1段下げたもの（B♭）
+    [['G5', .75], ['Ab5', .75], ['G5', .5], ['F5', .5], ['Eb5', .5], ['D5', .5], ['Eb5', .5]],
+    [['C5', 1.5], ['G4', .5], ['C5', .5], ['D5', .5], ['Eb5', 1]],
+    [['F5', .75], ['G5', .75], ['F5', .5], ['Eb5', .5], ['D5', .5], ['C5', .5], ['D5', .5]],
+    [['Bb4', 1.5], ['F4', .5], ['Bb4', .5], ['C5', .5], ['D5', 1]],
   ]);
+  const battleBody = flat([
+    motif,
+    [['C6', .75], ['Bb5', .75], ['Ab5', .5], ['Eb5', .5], ['Ab5', .5], ['C6', .5], ['Eb6', .5]],
+    [['D6', 1.5], ['C6', .5], ['Ab5', .5], ['Bb5', .5], ['C6', 1]],
+    [['B5', .75], ['C6', .75], ['D6', .5], ['F6', 1], ['Eb6', .5], ['D6', .5]],
+    [['D6', 2], ['R', .5], ['G5', .5], ['B5', .5], ['D6', .5]],
+    sh(motif, 1),                                                                       // 半音上がる
+    [['Ab5', .75], ['C6', .75], ['F6', .5], ['Eb6', .5], ['C6', .5], ['Ab5', .5], ['C6', .5]],   // ここから同じ形で1段ずつ上る
+    [['B5', .75], ['D6', .75], ['G6', .5], ['F6', .5], ['D6', .5], ['B5', .5], ['D6', .5]],
+    [['C6', .75], ['Eb6', .75], ['Ab6', .5], ['G6', .5], ['Eb6', .5], ['C6', .5], ['Eb6', .5]],
+    [['D6', 1.5], ['B5', .5], ['G5', .5], ['F5', .5], ['D5', 1]],
+  ]);
+  const run = ['G6', 'F#6', 'F6', 'E6', 'Eb6', 'D6', 'C#6', 'C6', 'B5', 'Bb5', 'A5', 'Ab5', 'G5', 'F#5', 'F5', 'E5'].map(n => [n, .25]);
+  const hits = n => [[n, .75], [n, .75], [n, .5], ['R', 2]];
+  const INTRO = 8;
   // やまびこ：主旋律を少し遅らせて小さく重ねる（GBAのルビサファでよく使われた手法）
   const echo = (notes, d) => { const e = [['R', d], ...notes.map(n => [...n])]; e[e.length - 1][1] -= d; return e; };
   const tres = ['k h h s h h s h'.split(' ').map(d => [d, .5])].flat();   // 3+3+2：スネアが 1.5拍目・3拍目
@@ -223,23 +229,27 @@ window.Sound = (() => {
           : [[ch[0], 1.5], [up(ch[0], 7), .5]]) },
       { type: 'drum', vol: 0.15, notes: Array(16).fill([['k', 1], ['h', 1], ['k', .5], ['h', .5], ['h', 1]]).flat() },
     ] },
-    battle: { bpm: 164, loop: true, beats: 64, tracks: [
-      { type: 'brass', vol: 0.5, vib: true, rev: true, notes: battleLead },                     // 主旋律：金管
-      { type: 'brass', vol: 0.24, rev: true, notes: harmony(battleLead, BATTLE) },              // 和音の音でハモる金管
-      ...[1, 2].map(i => ({ type: 'brass', vol: 0.2, gate: 0.32, rev: true, notes: perHalf(BATTLE, (ch, b) =>   // 3+3+2で短く叩く合いの手
-          [[ch[1][i], 1.5], [ch[1][i], 1.5], [ch[1][i], 1]]) })),
-      ...[1, 2, 3].map(i => ({ type: 'strings', vol: 0.15, release: 0.25, rev: true, notes: perHalf(BATTLE, (ch, b) => [[up(ch[1][i], 12), b]]) })),
-      { type: 'harp', vol: 0.16, rev: true, notes: perHalf(BATTLE, pattern([0, 1, 2, 3, 2, 1, 0, 1], .25)) },   // 細かい分散和音はハープで
-      { type: 'bass', vol: 0.75, gate: 0.8, rev: true, notes: BATTLE.flatMap((c, i) => {   // 区切りの小節は半音ずつ上がって次へつなぐ
-          const r = CH[c][0];
-          if (i === 7 || i === 15) return [['G2', 1], ['Ab2', 1], ['A2', 1], ['B2', 1]];
-          return Array(8).fill(0).map((_, j) => [j % 2 ? up(r, 12) : r, .5]);
-        }) },
-      { type: 'drum', vol: 0.45, rev: true, notes: Array.from({ length: 16 }, (_, i) => {
-          const bar = (i % 8 === 7 ? roll : tres).map(n => [...n]);
-          if (i % 4 === 0) bar[0][0] = 'kc';
-          return bar;
-        }).flat() },
+    battle: { bpm: 168, loop: true, intro: INTRO, beats: INTRO + 64, tracks: [
+      { type: 'brass', vol: 0.5, vib: true, rev: true, notes: [...run, ...hits('G5'), ...battleBody] },   // 主旋律：金管
+      { type: 'brass', vol: 0.24, rev: true, notes: [...sh(run, -12), ...hits('D5'), ...harmony(battleBody, BATTLE)] },   // ハモり
+      ...[1, 2].map(i => ({ type: 'brass', vol: 0.2, gate: 0.32, rev: true, notes: [['R', INTRO], ...perHalf(BATTLE, ch =>   // 3+3+2で叩く合いの手
+          [[ch[1][i], 1.5], [ch[1][i], 1.5], [ch[1][i], 1]])] })),
+      ...['G4', 'B4', 'D5'].map((n, i) => ({ type: 'strings', vol: 0.15, release: 0.25, rev: true,   // 弦：イントロの後半で膨らんで本編へ
+          notes: [['R', 4], [n, 4], ...perHalf(BATTLE, (ch, b) => [[up(ch[1][i + 1], 12), b]])] })),
+      { type: 'harp', vol: 0.16, rev: true, notes: [['R', INTRO], ...perHalf(BATTLE, pattern([0, 1, 2, 3, 2, 1, 0, 1], .25))] },   // 裏で走る分散和音
+      { type: 'bass', vol: 0.75, gate: 0.8, rev: true, notes: [['R', 4], ['G2', .75], ['G2', .75], ['G2', .5], ['G2', 2],
+          ...BATTLE.flatMap((c, i) => {   // オクターブで刻み、次の和音の半音下から滑り込む
+            const r = CH[c][0], next = CH[BATTLE[(i + 1) % 16]][0];
+            const bar = Array(8).fill(0).map((_, j) => [j % 2 ? up(r, 12) : r, .5]);
+            if (next !== r) bar[7] = [up(next, -1), .5];
+            return bar;
+          })] },
+      { type: 'drum', vol: 0.45, rev: true, notes: [['kc', 1], ['R', 3], ['k', .75], ['k', .75], ['k', .5], ...Array(4).fill(['t', .25]), ...Array(4).fill(['u', .25]),
+          ...Array.from({ length: 16 }, (_, i) => {
+            const bar = (i % 8 === 7 ? roll : tres).map(n => [...n]);
+            if (i % 4 === 0) bar[0][0] = 'kc';
+            return bar;
+          }).flat()] },
     ] },
     // 勝利・捕獲のジングル（ループしない）
     win: { bpm: 160, loop: false, tracks: [
@@ -252,6 +262,7 @@ window.Sound = (() => {
       { type: 'triangle', vol: 0.9, notes: [['C3', 2], ['C3', 2]] },
     ] },
   };
+  const loopIndex = (tr, intro) => { let at = 0, i = 0; while (at < intro - 1e-6) at += tr.notes[i++][1]; return i; };
   const length = song => song.beats || Math.max(...song.tracks.map(t => t.notes.reduce((a, n) => a + n[1], 0)));
 
   let current = null, pending = null, timer = null;
@@ -263,7 +274,8 @@ window.Sound = (() => {
     current = name;
     const beat = 60 / song.bpm, total = length(song);
     const start = ctx.currentTime + 0.06;
-    const pos = song.tracks.map(() => ({ i: 0, t: start, base: start }));   // 各パートが自分の頭の時刻を持つ（ループで頭がずれないように）
+    const intro = song.intro || 0;   // イントロ（最初の1回だけ鳴る部分）の拍数。ループは本編の頭に戻る
+    const pos = song.tracks.map(tr => ({ i: 0, t: start, base: start + intro * beat, back: loopIndex(tr, intro) }));   // 各パートが自分のループの頭の時刻を持つ
     timer = setInterval(() => {   // 少し先の音符まで予約して鳴らす（途切れないように）
       const horizon = ctx.currentTime + 0.25;
       song.tracks.forEach((tr, k) => {
@@ -271,7 +283,7 @@ window.Sound = (() => {
         while (p.t < horizon) {
           if (p.i >= tr.notes.length) {
             if (!song.loop) break;
-            p.i = 0; p.base += total * beat; p.t = p.base;
+            p.i = p.back; p.base += (total - intro) * beat; p.t = p.base;
             continue;
           }
           const [n, b] = tr.notes[p.i], dur = b * beat;
@@ -316,16 +328,16 @@ window.Sound = (() => {
   // 曲を音声ファイル（WAV）に書き出す：試聴用。ゲーム中の鳴らし方と同じ音の作り方を使う
   async function render(name, loops = 1, rate = 22050) {
     const song = SONGS[name], beat = 60 / song.bpm, total = length(song);
-    const len = total * beat * loops + 1;
+    const intro = song.intro || 0, len = (intro + (total - intro) * loops) * beat + 2;
     const keep = [ctx, master, musicGain, noiseBuf, revIn];
     const off = new OfflineAudioContext(1, Math.ceil(len * rate), rate);
     ctx = off; master = off.createGain(); master.gain.value = 0.5; master.connect(off.destination);
     musicGain = off.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); revIn = hall(off, musicGain);
     noiseBuf = off.createBuffer(1, rate, rate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    for (let l = 0; l < loops; l++) song.tracks.forEach(tr => {
-      let t = 0.02 + l * total * beat;
-      for (const [n, b] of tr.notes) { note(tr, n, t, b * beat); t += b * beat; }
+    song.tracks.forEach(tr => {
+      let t = 0.02; const back = loopIndex(tr, intro);
+      for (let l = 0; l < loops; l++) for (let i = l ? back : 0; i < tr.notes.length; i++) { const [n, b] = tr.notes[i]; note(tr, n, t, b * beat); t += b * beat; }
     });
     [ctx, master, musicGain, noiseBuf, revIn] = keep;
     const buf = await off.startRendering(), pcm = buf.getChannelData(0);
