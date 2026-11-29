@@ -1,0 +1,3 @@
+__pycache__/
+# 生成スクリプトが毎回作る旧・手描き版キャラ（参考用、リポジトリには入れない）
+town/assets/handmade_*.png
