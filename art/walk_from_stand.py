@@ -22,11 +22,7 @@ if who == 'hero':
         'stepA': ["awaaasa", "aoaaawa", "aaaaaoa", "...aaaa"],   # 左足を上げる
     }
     FX = 9
-    BACK = {  # 背中は体の中心が11.5列目なので、偶数幅の足（x=9〜14）で中心を合わせる
-        'stand': ["asaasa", "awaawa", "aoaaoa", "aaaaaa"],
-        'stepA': ["awaasa", "aoaawa", "aaaaoa", "...aaa"],
-    }
-    BX = 9
+    BACK, BX = FRONT, FX   # 背中も正面と同じ12列目が中心なので、足は正面とまったく同じ形
     SIDE = {  # x=7〜15、左向き（左が前）
         'stand': ["...assa..", "...awwa..", "..aoooa..", "..aaaaa.."],
         'stepA': ["...asssa.", "..awaawa.", ".aooaaOOa", ".aaaaaaaa"],
@@ -97,7 +93,7 @@ def symmetrize(im, axis2=23):
 frames = []
 for c, L, X in ((0, FRONT, FX), (5, BACK, BX)):   # 正面・背中
     st = cell(c)
-    if c == 5 and who == 'hero': st = symmetrize(st, 23)   # 主人公の後ろ姿は体の中心（11.5列目）で左右対称に
+    if c == 5 and who == 'hero': st = symmetrize(st, 24)   # 主人公の後ろ姿は正面と同じ12列目を中心に左右対称に（足の間隔も正面と同じにできる）
     stand = put_legs(st, L['stand'], X)
     a = swing_front(put_legs(st, L['stepA'], X), 'R')               # 左足を上げる＋反対の手を前へ
     b = swing_front(put_legs(st, L['stepA'], X, mirror=True), 'L')  # 右足を上げる＋反対の手を前へ
