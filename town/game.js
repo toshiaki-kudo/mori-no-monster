@@ -8,6 +8,7 @@ function press(d, on) {
 }
 const DIRS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
 const D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- メッセージ窓（HTMLで重ねて文字をくっきり） ---------- */
 const dlgEl = document.getElementById('dlg'), dlgText = document.getElementById('dlgText');
@@ -17,10 +18,15 @@ const dlg = {
     const lines = text.split('\n');
     this.pages = [];
     for (let i = 0; i < lines.length; i += 2) this.pages.push(lines.slice(i, i + 2).join('\n'));
-    this.page = 0; this.open = true; dlgEl.hidden = false;
+    this.page = 0; this.open = true; dlgEl.hidden = false; dlgEl.classList.remove('prompt');
     this.type();
     return new Promise(r => (this.resolve = r));
   },
+  hold(text) {  // コマンドを選ぶ間の問いかけ（送らずに表示したまま）
+    clearInterval(this.typing); this.typing = null; this.open = false;
+    dlgText.textContent = text; dlgEl.hidden = false; dlgEl.classList.add('prompt', 'done');
+  },
+  clear() { clearInterval(this.typing); this.typing = null; this.open = false; dlgEl.hidden = true; dlgEl.classList.remove('prompt'); },
   type() {
     const full = this.pages[this.page]; let n = 0;
     dlgEl.classList.remove('done');
@@ -38,14 +44,60 @@ const dlg = {
   },
 };
 
+/* ---------- コマンド窓（バトル用。カーソルは十字キー、Aで決定、Bで戻る） ---------- */
+const menuEl = document.getElementById('menu');
+const menu = {
+  open: false, items: [], cols: 1, i: 0, resolve: null,
+  show(items, cols = 1, start = 0, kind = '') {
+    this.items = items; this.cols = cols; this.i = Math.min(start, items.length - 1); this.open = true;
+    menuEl.hidden = false; menuEl.className = (cols === 2 ? 'two' : 'one') + (kind ? ' ' + kind : '');
+    menuEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    this.render();
+    return new Promise(r => (this.resolve = r));
+  },
+  render() {
+    menuEl.innerHTML = '';
+    this.items.forEach((t, k) => {
+      const d = document.createElement('div');
+      d.className = 'mi' + (k === this.i ? ' on' : '');
+      d.textContent = t;
+      d.addEventListener('pointerdown', e => { e.preventDefault(); this.i = k; this.confirm(); });
+      menuEl.appendChild(d);
+    });
+  },
+  move(dir) {
+    const n = this.items.length, c = this.cols; let i = this.i;
+    if (dir === 'left' && i % c > 0) i--;
+    if (dir === 'right' && i % c < c - 1 && i + 1 < n) i++;
+    if (dir === 'up' && i - c >= 0) i -= c;
+    if (dir === 'down' && i + c < n) i += c;
+    this.i = i; this.render();
+  },
+  confirm() { this.close(this.i); },
+  cancel() { this.close(-1); },
+  close(v) { this.open = false; menuEl.hidden = true; const r = this.resolve; this.resolve = null; r && r(v); },
+};
+
 let scene = null;
-function pressA() { if (dlg.open) dlg.advance(); else if (scene) scene.interact(); }
+function pressA() {
+  if (menu.open) return menu.confirm();
+  if (dlg.open) return dlg.advance();
+  if (scene && !G.battling) scene.interact();
+}
+function pressB() {
+  if (menu.open) return menu.cancel();
+  if (dlg.open) dlg.advance();
+}
+function dirDown(d) {
+  if (menu.open) return menu.move(d);
+  press(d, true);
+}
 
 document.addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (DIRS[k]) { e.preventDefault(); if (!e.repeat) press(DIRS[k], true); return; }
+  if (DIRS[k]) { e.preventDefault(); if (!e.repeat) dirDown(DIRS[k]); return; }
   if (k === 'z' || k === 'Enter' || k === ' ') { e.preventDefault(); if (!e.repeat) pressA(); return; }
-  if (k === 'x' || k === 'Shift') { input.run = true; if (dlg.open && !e.repeat) dlg.advance(); }
+  if (k === 'x' || k === 'Shift') { input.run = true; if (!e.repeat) pressB(); }
 });
 document.addEventListener('keyup', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -55,13 +107,42 @@ document.addEventListener('keyup', e => {
 window.addEventListener('blur', () => { input.order.length = 0; input.run = false; });
 document.querySelectorAll('[data-d]').forEach(b => {
   const d = b.dataset.d;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(d, true); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); dirDown(d); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, () => press(d, false)));
 });
 document.getElementById('aBtn').addEventListener('pointerdown', e => { e.preventDefault(); pressA(); });
 const bBtn = document.getElementById('bBtn');
-bBtn.addEventListener('pointerdown', e => { e.preventDefault(); input.run = true; if (dlg.open) dlg.advance(); });
+bBtn.addEventListener('pointerdown', e => { e.preventDefault(); input.run = true; pressB(); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => bBtn.addEventListener(ev, () => (input.run = false)));
+
+/* ---------- モンスターと技のデータ ---------- */
+const STRONG = { '火': '草', '草': '水', '水': '火' };
+const eff = (mt, dt) => STRONG[mt] === dt ? 2 : STRONG[dt] === mt ? 0.5 : 1;
+const MV = {
+  tackle: { name: 'ぶちかまし', type: 'ノーマル', pow: 40, acc: 100 },
+  growl: { name: 'いかくのこえ', type: 'ノーマル', pow: 0, acc: 100, eff: 'atkDown' },
+  ember: { name: 'ひのたま', type: '火', pow: 40, acc: 100 },
+  blaze: { name: 'ほむら', type: '火', pow: 65, acc: 85 },
+};
+// bbox：64×64の画像の中で絵がある範囲（足場の中心に置くため）
+const SP = {
+  hinokoro: { name: 'ヒノコロ', type: '火', hp: 39, atk: 54, def: 43, spd: 65, exp: 60,
+    learn: [[1, 'tackle'], [1, 'growl'], [5, 'ember'], [8, 'blaze']],
+    front: 'hinokoro_front', back: 'hinokoro_back', fbox: [11, 9, 54, 54], bbox: [12, 8, 50, 55] },
+};
+function calc(m) { const b = SP[m.id]; m.maxhp = Math.floor(b.hp * m.lv / 25) + m.lv + 12; m.atk = Math.floor(b.atk * m.lv / 25) + 6; m.def = Math.floor(b.def * m.lv / 25) + 6; m.spd = Math.floor(b.spd * m.lv / 25) + 6; }
+function makeMon(id, lv) {
+  const m = { id, name: SP[id].name, lv, exp: 0, stage: { atk: 0 } };
+  calc(m); m.hp = m.maxhp;
+  m.moves = SP[id].learn.filter(l => l[0] <= lv).map(l => l[1]).slice(-4);
+  return m;
+}
+const toNext = m => m.lv * 12;
+const mult = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
+
+// ゲーム全体の状態（町とバトルで共有）
+const G = { party: [makeMon('hinokoro', 5)], stones: 5, battling: false };
+const ENCOUNTER = location.hash === '#test-battle' ? 1 : 0.12;   // 背の高い草で1歩ごとに出会う確率
 
 /* ---------- 町のシーン ---------- */
 // 各向き：[立ち, 歩き1, 歩き2, 歩き3, 歩き4]。歩いている間は歩きの4コマだけで回す（立ち絵は止まった時だけ）
@@ -106,6 +187,7 @@ class Town extends Phaser.Scene {
       else if (o.name === 'npc') { npcAt = { x: tx, y: ty }; npcText = prop(o, 'text') || ''; }
       else this.events_[tx + ',' + ty] = { kind: o.name, text: prop(o, 'text') || '' };
     }
+    this.spawn = spawn;
     this.walkers = [];
     this.p = this.makeWalker('player', spawn.x, spawn.y, 'down');
     if (npcAt) { this.npc = this.makeWalker('npc', npcAt.x, npcAt.y, 'left'); this.npc.text = npcText; this.wander(); }
@@ -116,7 +198,7 @@ class Town extends Phaser.Scene {
     cam.setRoundPixels(true);
     cam.fadeIn(400, 0, 0, 0);
     document.getElementById('loading').hidden = true;
-    this.time.delayedCall(450, () => this.talk('ミドリバタウンに ついた！\nじゅうじキーで あるける。\nBを おしながら あるくと はしれるよ。\nかんばんや ポストの まえで Aを おしてみよう。'));
+    this.time.delayedCall(450, () => this.talk('ミドリバタウンに ついた！ あいぼうは ヒノコロ。\nじゅうじキーで あるける。Bを おしながら はしれる。\nきたの くさむらには やせいの モンスターが いるよ。\nつかれたら じぶんの いえで やすもう。'));
   }
   makeWalker(key, tx, ty, dir) {
     const s = this.add.sprite(tx * 16 + 8, ty * 16 + 16, key, 0).setOrigin(0.5, 1);
@@ -152,20 +234,33 @@ class Town extends Phaser.Scene {
   }
   tryPlayer() {
     const p = this.p, now = this.time.now;
+    if (G.battling) return;
     if (this.lockDir && !input.order.includes(this.lockDir)) this.lockDir = null;
     const d = input.order[input.order.length - 1];
     if (!d || d === this.lockDir || dlg.open) { if (p.flow) { p.flow = false; this.pose(p, 'stand'); } return; }
     if (d !== p.dir && !p.flow) { p.dir = d; this.pose(p, 'stand'); p.turnAt = now; return; }
     if (now - (p.turnAt || 0) < 90) return;
-    const ok = this.move(p, d, input.run ? 120 : 230, () => { p.flow = true; this.tryPlayer(); });
+    const ok = this.move(p, d, input.run ? 120 : 230, () => {
+      // 背の高い草（上の層に草の先があるマス）に入ったら、一定の確率でモンスターが出る
+      if (this.above.getTileAt(p.tx, p.ty) && Math.random() < ENCOUNTER) { p.flow = false; this.pose(p, 'stand'); this.startBattle(); return; }
+      p.flow = true; this.tryPlayer();
+    });
     if (ok) return;
     p.flow = false;
     const ev = this.events_[(p.tx + D[d][0]) + ',' + (p.ty + D[d][1])];
-    if (ev && ev.kind === 'door') { this.lockDir = d; this.pose(p, 'stand'); this.talk(ev.text); return; }
+    if (ev && ev.kind === 'door') { this.lockDir = d; this.pose(p, 'stand'); this.door(ev); return; }
     if (now - (p.bumpAt || 0) > 320) {
       p.bumpAt = now; p.step++; this.pose(p, 'walk');
       this.time.delayedCall(160, () => { if (!p.moving) this.pose(p, 'stand'); });
     }
+  }
+  door(ev) {
+    if (ev.text.startsWith('じぶんの いえ')) {   // 自分の家：回復ととらえ石の補充
+      G.party.forEach(m => { m.hp = m.maxhp; });
+      const refill = G.stones < 5; G.stones = 5;
+      return this.talk('いえで ひとやすみした。\nモンスターたちが げんきに なった！' + (refill ? '\nとらえ石を 5こに してもらった！' : ''));
+    }
+    this.talk(ev.text);
   }
   interact() {
     const p = this.p; if (p.moving) return;
@@ -186,7 +281,7 @@ class Town extends Phaser.Scene {
   wander() {
     this.time.addEvent({ delay: 1500, loop: true, callback: () => {
       const n = this.npc;
-      if (dlg.open || n.moving || Math.random() < 0.35) return;
+      if (dlg.open || G.battling || n.moving || Math.random() < 0.35) return;
       const dirs = ['up', 'down', 'left', 'right'], d = dirs[Math.floor(Math.random() * 4)];
       if (Math.random() < 0.3) { n.dir = d; this.pose(n, 'stand'); return; }
       const ny = n.ty + D[d][1];
@@ -194,14 +289,236 @@ class Town extends Phaser.Scene {
       this.move(n, d, 280);
     } });
   }
+  startBattle() {
+    G.battling = true; input.order.length = 0;
+    const cam = this.cameras.main;
+    // GBA風：画面が白く2回光ってから暗転
+    cam.flash(140, 255, 255, 255);
+    this.time.delayedCall(260, () => cam.flash(140, 255, 255, 255));
+    this.time.delayedCall(520, () => cam.fadeOut(260, 0, 0, 0));
+    this.time.delayedCall(800, () => {
+      const wild = makeMon('hinokoro', 2 + Math.floor(Math.random() * 3));
+      this.scene.pause();
+      this.scene.launch('battle', { wild });
+    });
+  }
+  afterBattle(result) {
+    const cam = this.cameras.main;
+    if (result === 'lose') {   // 全滅：家の前で目を覚ます
+      G.party.forEach(m => { m.hp = m.maxhp; });
+      const p = this.p; p.tx = this.spawn.x; p.ty = this.spawn.y; p.dir = 'down';
+      p.s.setPosition(p.tx * 16 + 8, p.ty * 16 + 16); this.pose(p, 'stand');
+    }
+    cam.fadeIn(300, 0, 0, 0);
+    G.battling = false;
+    if (result === 'lose') this.time.delayedCall(350, () => this.talk('……きがつくと いえの まえに いた。\nモンスターたちは げんきに なっている。'));
+  }
   update() { if (!this.p.moving) this.tryPlayer(); }
+}
+
+/* ---------- バトルのシーン（GBA第3世代の画面構成） ---------- */
+const $ = id => document.getElementById(id);
+const hud = {
+  show(on) { $('bhud').hidden = !on; },
+  set(el, m, isMe) {
+    el.querySelector('.n').textContent = m.name;
+    el.querySelector('.lv').textContent = 'Lv' + m.lv;
+    const r = Math.max(0, m.hp / m.maxhp), bar = el.querySelector('.hp u');
+    bar.style.width = (r * 100) + '%';
+    bar.style.background = r > .5 ? '#58d080' : r > .2 ? '#f8c828' : '#e84848';
+    if (isMe) {
+      el.querySelector('.hpnum').textContent = `${m.hp}/ ${m.maxhp}`;
+      el.querySelector('.xp u').style.width = Math.min(100, m.exp / toNext(m) * 100) + '%';
+    }
+  },
+};
+
+class Battle extends Phaser.Scene {
+  constructor() { super('battle'); }
+  preload() {
+    for (const id in SP) {
+      this.load.image(SP[id].front, `assets/battle/${SP[id].front}.png`);
+      this.load.image(SP[id].back, `assets/battle/${SP[id].back}.png`);
+    }
+  }
+  create(data) {
+    const g = this.add.graphics();
+    [[0, 0xd8f0f8], [16, 0xc8e8f8], [32, 0xb8e0f0]].forEach(([y, c]) => g.fillStyle(c).fillRect(0, y, 240, 16));
+    g.fillStyle(0xb0e090).fillRect(0, 48, 240, 112); g.fillStyle(0x98d078).fillRect(0, 48, 240, 2);
+    const plate = (cx, cy, w, h) => {
+      g.fillStyle(0x78b860).fillEllipse(cx, cy, w, h);
+      g.fillStyle(0x90d070).fillEllipse(cx, cy - 1, w - 8, h - 5);
+      g.fillStyle(0xa0d880).fillEllipse(cx - 6, cy - 2, w - 40, h - 12);
+    };
+    plate(180, 58, 100, 24);   // 相手の足場
+    plate(58, 108, 116, 28);   // 自分の足場（下の窓に隠れすぎないよう少し上に）
+    this.foe = data.wild; this.foe.stage = { atk: 0 };
+    this.me = G.party.find(m => m.hp > 0); G.party.forEach(m => { m.stage = { atk: 0 }; });
+    // 絵の中身（透明部分を除いた範囲）を足場の中心に合わせて置く
+    const place = (key, box, cx, feetY) => this.add.image(Math.round(cx - (box[0] + box[2]) / 2), feetY - box[3], key).setOrigin(0, 0);
+    const fs = SP[this.foe.id];
+    this.foeS = place(fs.front, fs.fbox, 180, 62);
+    this.foeHome = { x: this.foeS.x, y: this.foeS.y };
+    this.foeS.x = -64;                        // 左から滑り込む
+    this.meS = null;
+    this.cameras.main.fadeIn(250, 0, 0, 0);
+    this.run();
+  }
+  putMe() {
+    if (this.meS) this.meS.destroy();
+    const s = SP[this.me.id];
+    this.meS = this.add.image(Math.round(58 - (s.bbox[0] + s.bbox[2]) / 2), 116 - s.bbox[3], s.back).setOrigin(0, 0);
+    this.meS.setAlpha(0); this.tweens.add({ targets: this.meS, alpha: 1, duration: 200 });
+  }
+  upd() { hud.set($('ehud'), this.foe, false); hud.set($('phud'), this.me, true); }
+  tween(cfg) { return new Promise(r => this.tweens.add({ ...cfg, onComplete: r })); }
+  async hit(sprite) {   // 点滅しながら揺れる
+    const x = sprite.x;
+    for (let i = 0; i < 3; i++) {
+      sprite.setAlpha(0.2); sprite.x = x + 3; await wait(70);
+      sprite.setAlpha(1); sprite.x = x - 3; await wait(70);
+    }
+    sprite.x = x;
+  }
+  who(m) { return m === this.me ? m.name : 'やせいの ' + m.name; }
+  async doMove(a, d, id) {
+    const mv = MV[id];
+    await dlg.show(`${this.who(a)}の ${mv.name}！`);
+    if (Math.random() * 100 >= mv.acc) return dlg.show('しかし こうげきは はずれた！');
+    if (mv.pow === 0) {
+      if (d.stage.atk <= -3) return dlg.show('しかし なにも おこらない！');
+      d.stage.atk--; return dlg.show(`${this.who(d)}の こうげきが さがった！`);
+    }
+    const e = eff(mv.type, SP[d.id].type), stab = mv.type === SP[a.id].type ? 1.5 : 1, crit = Math.random() < 1 / 16;
+    let dmg = Math.floor(((2 * a.lv / 5 + 2) * mv.pow * (a.atk * mult(a.stage.atk)) / d.def / 50 + 2) * e * stab * (.85 + Math.random() * .15) * (crit ? 1.5 : 1));
+    dmg = Math.max(1, dmg);
+    await this.hit(d === this.foe ? this.foeS : this.meS);
+    d.hp = Math.max(0, d.hp - dmg); this.upd(); await wait(500);
+    if (crit) await dlg.show('きゅうしょに あたった！');
+    if (e > 1) await dlg.show('こうかは ばつぐんだ！'); else if (e < 1) await dlg.show('こうかは いまひとつの ようだ…');
+  }
+  foeMove() {
+    const ms = this.foe.moves, dmg = ms.filter(id => MV[id].pow > 0);
+    const pool = dmg.length && Math.random() < .78 ? dmg : ms;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  async gainExp(m, g) {
+    m.exp += g; this.upd(); await wait(300);
+    while (m.exp >= toNext(m)) {
+      m.exp -= toNext(m); const old = m.maxhp; m.lv++; calc(m); m.hp += m.maxhp - old; this.upd();
+      await dlg.show(`${m.name}は レベル${m.lv}に あがった！`);
+      const nl = SP[m.id].learn.find(l => l[0] === m.lv);
+      if (nl && !m.moves.includes(nl[1])) { if (m.moves.length >= 4) m.moves.shift(); m.moves.push(nl[1]); await dlg.show(`${m.name}は ${MV[nl[1]].name}を おぼえた！`); }
+    }
+    this.upd();
+  }
+  async faint(sprite) { await this.tween({ targets: sprite, y: sprite.y + 24, alpha: 0, duration: 350 }); }
+  async turn(myMove) {   // myMove が null のときは相手だけが動く
+    const fm = this.foeMove();
+    const order = !myMove ? ['foe'] : (this.me.spd > this.foe.spd || (this.me.spd === this.foe.spd && Math.random() < .5)) ? ['me', 'foe'] : ['foe', 'me'];
+    for (const w of order) {
+      if (w === 'me') await this.doMove(this.me, this.foe, myMove); else await this.doMove(this.foe, this.me, fm);
+      if (this.foe.hp <= 0) {
+        await this.faint(this.foeS); await dlg.show(`${this.who(this.foe)}は たおれた！`);
+        const g = Math.floor(SP[this.foe.id].exp * this.foe.lv / 7);
+        await dlg.show(`${this.me.name}は ${g} けいけんちを もらった！`); await this.gainExp(this.me, g);
+        return 'win';
+      }
+      if (this.me.hp <= 0) {
+        await this.faint(this.meS); await dlg.show(`${this.me.name}は たおれた！`);
+        if (!G.party.some(m => m.hp > 0)) { await dlg.show('たたかえる モンスターが いない…'); await dlg.show('めのまえが まっくらに なった！'); return 'lose'; }
+        let k; do { k = await this.pickParty('つぎは だれを だす？', false); } while (k < 0 || G.party[k].hp <= 0);
+        this.me = G.party[k]; this.me.stage = { atk: 0 }; this.upd(); await dlg.show(`いけっ！ ${this.me.name}！`); this.putMe();
+        return null;
+      }
+    }
+    return null;
+  }
+  async pickParty(prompt, canCancel = true) {
+    dlg.hold(prompt);
+    const k = await menu.show(G.party.map(m => `${m.name} Lv${m.lv}  ${m.hp}/${m.maxhp}`), 1);
+    dlg.clear();
+    return canCancel ? k : Math.max(0, k);
+  }
+  async throwStone() {
+    G.stones--; await dlg.show('とらえ石を なげた！');
+    const gem = this.add.graphics();
+    gem.fillStyle(0x302838).fillPoints([{ x: 0, y: -8 }, { x: 7, y: -2 }, { x: 5, y: 7 }, { x: -5, y: 7 }, { x: -7, y: -2 }], true);
+    gem.fillStyle(0x7c5cd6).fillPoints([{ x: 0, y: -7 }, { x: 6, y: -2 }, { x: 4, y: 6 }, { x: -4, y: 6 }, { x: -6, y: -2 }], true);
+    gem.fillStyle(0xc0b0ff).fillPoints([{ x: 0, y: -7 }, { x: 6, y: -2 }, { x: 0, y: -1 }, { x: -6, y: -2 }], true);
+    gem.setPosition(40, 100);
+    await this.tween({ targets: gem, x: 180, y: 40, duration: 420, ease: 'Quad.easeOut' });
+    await this.tween({ targets: this.foeS, scale: 0.1, alpha: 0, duration: 200 });
+    await this.tween({ targets: gem, y: 56, duration: 200, ease: 'Bounce.easeOut' });
+    const chance = (1 - 2 / 3 * this.foe.hp / this.foe.maxhp) * .55 + .12, ok = Math.random() < chance;
+    const shakes = ok ? 3 : 1 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < shakes; i++) { await wait(350); await this.tween({ targets: gem, angle: 18, duration: 90, yoyo: true }); await this.tween({ targets: gem, angle: -18, duration: 90, yoyo: true }); }
+    await wait(300);
+    if (ok) {
+      await dlg.show(`やった！ ${this.foe.name}を つかまえた！`);
+      if (G.party.length < 6) { this.foe.stage = { atk: 0 }; G.party.push(this.foe); await dlg.show(`${this.foe.name}が なかまに くわわった！`); }
+      else await dlg.show('なかまが いっぱいなので にがしてあげた。');
+      return true;
+    }
+    gem.destroy(); this.foeS.setScale(1); await this.tween({ targets: this.foeS, alpha: 1, duration: 150 });
+    await dlg.show('ああっ！ とらえ石から でてきてしまった！');
+    return false;
+  }
+  async run() {
+    await this.tween({ targets: this.foeS, x: this.foeHome.x, duration: 600, ease: 'Cubic.easeOut' });
+    hud.show(true); $('phud').style.visibility = 'hidden'; this.upd();
+    await dlg.show(`あっ！ やせいの ${this.foe.name}が とびだしてきた！`);
+    await dlg.show(`いけっ！ ${this.me.name}！`);
+    this.putMe(); $('phud').style.visibility = 'visible'; this.upd(); await wait(250);
+    let result = null, cmd = 0;
+    while (!result) {
+      dlg.hold(`${this.me.name}は\nどうする？`);
+      cmd = await menu.show(['たたかう', 'バッグ', 'なかま', 'にげる'], 2, cmd);
+      if (cmd < 0) { cmd = 0; continue; }
+      if (cmd === 0) {
+        dlg.hold('どの わざを\nつかう？');
+        const k = await menu.show(this.me.moves.map(id => MV[id].name), 2, 0, 'moves');
+        dlg.clear();
+        if (k < 0) continue;
+        result = await this.turn(this.me.moves[k]);
+      } else if (cmd === 1) {
+        dlg.hold('なにを\nつかう？');
+        const k = await menu.show([`とらえ石 ×${G.stones}`], 1);
+        dlg.clear();
+        if (k < 0) continue;
+        if (G.stones <= 0) { await dlg.show('とらえ石が もう ない！\nいえで もらってこよう。'); continue; }
+        if (await this.throwStone()) { result = 'caught'; break; }
+        result = await this.turn(null);
+      } else if (cmd === 2) {
+        const k = await this.pickParty('だれと いれかえる？');
+        if (k < 0) continue;
+        if (G.party[k] === this.me) { await dlg.show('もう たたかっている！'); continue; }
+        if (G.party[k].hp <= 0) { await dlg.show('ひんしで たたかえない！'); continue; }
+        await dlg.show(`もどれ、${this.me.name}！`);
+        this.me = G.party[k]; this.me.stage = { atk: 0 }; this.upd(); this.putMe();
+        await dlg.show(`いけっ！ ${this.me.name}！`);
+        result = await this.turn(null);
+      } else {
+        dlg.clear();
+        if (Math.random() < .5 + .5 * this.me.spd / (this.me.spd + this.foe.spd)) { await dlg.show('うまく にげきれた！'); result = 'run'; break; }
+        await dlg.show('にげられなかった！');
+        result = await this.turn(null);
+      }
+    }
+    this.cameras.main.fadeOut(300, 0, 0, 0);
+    await wait(320);
+    hud.show(false); dlg.clear();
+    this.scene.stop();
+    const town = this.scene.get('town');
+    this.scene.resume('town'); town.afterBattle(result);
+  }
 }
 
 new Phaser.Game({
   type: Phaser.AUTO, parent: 'screen', width: 240, height: 160,
   pixelArt: true, roundPixels: true, backgroundColor: '#000000',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [Town],
+  scene: [Town, Battle],
 });
 
 const wrap = document.getElementById('wrap');
