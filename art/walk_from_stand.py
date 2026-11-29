@@ -82,11 +82,11 @@ def swing_side(im, dx):
     for x, y in hand: px[x + dx, y] = src[x, y]
     return im
 
-def symmetrize(im, axis2=23, narrow_rows=(), narrow=0):
+def symmetrize(im, axis2=23, narrow_rows=(), narrow=0, rows=range(24)):
     """左半分を反転して右半分に写す（axis2 = 中心線×2。12列目なら24）。後ろ姿の左右のずれ・右側の重さを解消
     narrow_rows の行は、左半分を narrow ドット内側に寄せてから反転（体の幅を正面にそろえる）"""
     src = im.copy().load(); im = im.copy(); px = im.load()
-    for y in range(S):
+    for y in rows:
         if y in narrow_rows:
             for x in range(axis2 // 2):   # 左半分を内側に寄せる
                 px[x, y] = src[x - narrow, y] if x - narrow >= 0 else (0, 0, 0, 0)
@@ -97,6 +97,12 @@ def symmetrize(im, axis2=23, narrow_rows=(), narrow=0):
 frames = []
 for c, L, X in ((0, FRONT, FX), (5, BACK, BX)):   # 正面・背中
     st = cell(c)
+    if c == 0 and who == 'hero':   # 主人公の正面：頭（0〜11行）を12列目で左右対称に（右側の髪が欠けていた・頭が半ドット左にずれていた）
+        st = symmetrize(st, 24, rows=range(0, 12))
+        p = st.load()   # 横の髪の房を、後ろ姿と同じ髪の色（茶色）に
+        for y in range(6, 11):
+            for x in list(range(0, 9)) + list(range(16, S)):
+                if p[x, y][:3] in ((98, 23, 46), (87, 16, 39)): p[x, y] = (126, 54, 41, 255)
     if c == 5 and who == 'hero':   # 主人公の後ろ姿：正面と同じ12列目を中心に左右対称。体（11〜18行）は1ドットずつ内側に寄せて正面と同じ幅に
         st = symmetrize(st, 24, narrow_rows=range(11, 19), narrow=1)
     stand = put_legs(st, L['stand'], X)
