@@ -15,10 +15,10 @@
 :root{color-scheme:light dark;--case:light-dark(#24402c,#101c14);--body2:#4f9a5c;--berry:#c8384f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--case);font-family:"DotGothic16","Hiragino Kaku Gothic ProN",system-ui,sans-serif;color:#eef5e6;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 12px 28px;gap:14px}
+body{margin:0;background:var(--case);font-family:"DotGothic16","Hiragino Kaku Gothic ProN",system-ui,sans-serif;color:#eef5e6;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px 12px 16px;gap:10px}
 h1{font-size:20px;margin:0;font-weight:400;opacity:.9}
 h1 small{font-size:13px;opacity:.7}
-.console{container-type:inline-size;position:relative;width:min(100%,420px);aspect-ratio:100/145;background:var(--body2);border-radius:4cqw}
+.console{container-type:inline-size;position:relative;width:min(100%,640px,calc((100dvh - 110px) * 100 / 145));aspect-ratio:100/145;background:var(--body2);border-radius:4cqw}
 /* すべて本体の幅（cqw）に対する割合で置く：パソコンでもスマホでも同じ形 */
 .face{position:absolute;left:6cqw;right:6cqw;top:6cqw;background:#22272c;border-radius:3cqw;padding:7cqw 8cqw 11cqw}
 #wrap{position:relative;width:100%;aspect-ratio:3/2;background:#000;border-radius:2px;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -70,7 +70,7 @@ button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 </style>
 </head>
 <body>
-<h1>もりのモンスター <small>v1.2 ミドリバタウン</small> <button id="muteBtn" type="button">♪ 音 オン</button></h1>
+<h1>もりのモンスター <small>v1.3 ミドリバタウン</small> <button id="muteBtn" type="button">♪ 音 オン</button></h1>
 <div class="console">
   <div class="face">
   <div id="wrap">
@@ -91,7 +91,7 @@ button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
   </div>
   <div class="sys" aria-hidden="true"><span>SELECT</span><span>START</span></div>
 </div>
-<p class="help">矢印キー／WASD で歩く・X か Shift を押しながらで走る・Z / Enter / スペースで しらべる・話す・決定、X で戻る<br>北の背の高い草むらを歩くと、野生のモンスターとバトルになります。家に入ると回復できます。<br>音は最初にキーかボタンを押すと鳴り始めます。進み具合はこのブラウザに自動で記録され、次に開いたとき「つづきから」で再開できます。</p>
+<p class="help">矢印：移動　Z：決定　X：戻る・押しながらで走る</p>
 <script src="lib/phaser.min.js"></script>
 <script src="sound.js"></script>
 <script src="game.js"></script>
