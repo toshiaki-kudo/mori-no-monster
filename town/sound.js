@@ -24,6 +24,7 @@ window.Sound = (() => {
   }
   // ブラウザは操作があるまで音を出せないので、最初のキー・タッチで音を有効にする
   ['keydown', 'pointerdown'].forEach(ev => window.addEventListener(ev, init, { capture: true }));
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume(); });   // タブに戻ったら音を再開
 
   // GBAの矩形波は「幅」を変えられる（12.5%・25%・50%）。細いほど鼻にかかったGBAらしい音になる
   const waves = {};
@@ -331,7 +332,15 @@ window.Sound = (() => {
   const length = song => song.beats || Math.max(...song.tracks.map(t => t.notes.reduce((a, n) => a + n[1], 0)));
 
   let current = null, pending = null, timer = null;
-  function stopMusic() { if (timer) clearInterval(timer); timer = null; current = null; }
+  // 少し先の音を予約し続ける「時計」。ブラウザは別のタブを見ている間、ふつうの定期処理を大きく遅らせる（最大1分に1回）ので、
+  // 時計は遅らされにくい裏方（Web Worker）で動かす。使えない環境では今までどおり setInterval
+  let worker = null, onTick = null;
+  try {
+    worker = new Worker(URL.createObjectURL(new Blob(["let id=null;onmessage=e=>{clearInterval(id);id=e.data==='start'?setInterval(()=>postMessage(0),25):null}"], { type: 'text/javascript' })));
+    worker.onmessage = () => onTick && onTick();
+  } catch (e) { worker = null; }
+  function startClock(fn) { onTick = fn; if (worker) worker.postMessage('start'); else timer = setInterval(fn, 30); }
+  function stopMusic() { onTick = null; if (worker) worker.postMessage('stop'); if (timer) clearInterval(timer); timer = null; current = null; }
   function play(name, then) {
     if (!ctx) { pending = name; return; }
     stopMusic();
@@ -341,8 +350,8 @@ window.Sound = (() => {
     const start = ctx.currentTime + 0.06;
     const intro = song.intro || 0;   // イントロ（最初の1回だけ鳴る部分）の拍数。ループは本編の頭に戻る
     const pos = song.tracks.map(tr => ({ i: 0, t: start, base: start + intro * beat, back: loopIndex(tr, intro) }));   // 各パートが自分のループの頭の時刻を持つ
-    timer = setInterval(() => {   // 少し先の音符まで予約して鳴らす（途切れないように）
-      const horizon = ctx.currentTime + 0.25;
+    startClock(() => {   // 少し先（0.5秒）の音符まで予約して鳴らす
+      const now = ctx.currentTime, horizon = now + 0.5;
       song.tracks.forEach((tr, k) => {
         const p = pos[k];
         while (p.t < horizon) {
@@ -352,14 +361,14 @@ window.Sound = (() => {
             continue;
           }
           const [n, b] = tr.notes[p.i], dur = b * beat;
-          note(tr, n, p.t, dur);
+          if (p.t + dur > now) note(tr, n, Math.max(p.t, now), p.t + dur - Math.max(p.t, now));   // 遅れて過ぎてしまった音は鳴らさない（まとめて鳴ってダンゴにならないように）
           p.t += dur; p.i++;
         }
       });
       if (!song.loop && pos.every((p, k) => p.i >= song.tracks[k].notes.length) && ctx.currentTime > Math.max(...pos.map(p => p.t))) {
         stopMusic(); if (then) then();
       }
-    }, 30);
+    });
   }
 
   /* ---------- 効果音 ---------- */
@@ -391,25 +400,30 @@ window.Sound = (() => {
     try { localStorage.setItem('morimon_mute', m ? '1' : '0'); } catch (e) {}
     if (master) master.gain.value = m ? 0 : 0.16;
   }
-  // 曲を音声ファイル（WAV）に書き出す：試聴用。ゲーム中の鳴らし方と同じ音の作り方を使う
-  async function render(name, loops = 1, rate = 22050) {   // 'sfx:faint' のように書くと効果音を書き出す（音量の確認用）
+  // 曲（または効果音）を音声として書き出す。level は全体の音量（試聴用は0.5、ゲームで流す用は1：あとで本物の音量つまみを通す）
+  async function renderBuffer(name, loops = 1, rate = 22050, level = 0.5) {   // 'sfx:faint' のように書くと効果音
     const isSfx = name.startsWith('sfx:'), song = isSfx ? null : SONGS[name];
     const beat = isSfx ? 0 : 60 / song.bpm, total = isSfx ? 0 : length(song);
     const intro = isSfx ? 0 : song.intro || 0, len = isSfx ? 1.5 : (intro + (total - intro) * loops) * beat + 2;
     const keep = [ctx, master, musicGain, sfxGain, noiseBuf, revIn];
     const off = new OfflineAudioContext(1, Math.ceil(len * rate), rate);
-    ctx = off; master = off.createGain(); master.gain.value = 0.5; master.connect(off.destination);
+    ctx = off; master = off.createGain(); master.gain.value = level; master.connect(off.destination);
     musicGain = off.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); revIn = hall(off, musicGain);
     sfxGain = off.createGain(); sfxGain.gain.value = SFX_GAIN; sfxGain.connect(master);
     noiseBuf = off.createBuffer(1, rate, rate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    if (isSfx) sfx(name.slice(4));
-    else song.tracks.forEach(tr => {
-      let t = 0.02; const back = loopIndex(tr, intro);
-      for (let l = 0; l < loops; l++) for (let i = l ? back : 0; i < tr.notes.length; i++) { const [n, b] = tr.notes[i]; note(tr, n, t, b * beat); t += b * beat; }
-    });
-    [ctx, master, musicGain, sfxGain, noiseBuf, revIn] = keep;
-    const buf = await off.startRendering(), pcm = buf.getChannelData(0);
+    try {
+      if (isSfx) sfx(name.slice(4));
+      else song.tracks.forEach(tr => {
+        let t = 0.02; const back = loopIndex(tr, intro);
+        for (let l = 0; l < loops; l++) for (let i = l ? back : 0; i < tr.notes.length; i++) { const [n, b] = tr.notes[i]; note(tr, n, t, b * beat); t += b * beat; }
+      });
+    } finally { [ctx, master, musicGain, sfxGain, noiseBuf, revIn] = keep; }
+    return off.startRendering();
+  }
+  // 試聴用：WAVファイルにする
+  async function render(name, loops = 1, rate = 22050) {
+    const buf = await renderBuffer(name, loops, rate, 0.5), pcm = buf.getChannelData(0);
     const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
     const w = (o, str) => { for (let i = 0; i < str.length; i++) out.setUint8(o + i, str.charCodeAt(i)); };
     w(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVEfmt '); out.setUint32(16, 16, true);

@@ -29,11 +29,11 @@ h1 small{font-size:13px;opacity:.7}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfe8c8;font-size:1.1em}
 #dlg{position:absolute;left:2%;right:2%;bottom:3%;height:30%;background:#f8f8f8;border:.22em solid #586890;border-radius:.55em;box-shadow:inset 0 0 0 .16em #c8d0e8;padding:.55em .9em;color:#383838;line-height:1.55;font-size:1.15em;text-shadow:.07em .07em 0 #d0d0c8}
 #dlgText{margin:0;white-space:pre-wrap}
-#dlg.prompt{right:49%}#dlg.prompt .next{display:none}
+#dlg.prompt{padding-right:50%}   /* ルビサファと同じく、会話の窓は横いっぱいのまま、右側にコマンド窓を重ねる */#dlg.prompt .next{display:none}
 #bhud[hidden],#menu[hidden],#toast[hidden]{display:none}
 #toast{position:absolute;top:3%;right:3%;background:rgba(40,48,64,.85);color:#fff;font-size:.7em;padding:.25em .7em;border-radius:.4em;z-index:4}
 #muteBtn{font:inherit;font-size:13px;margin-left:8px;background:rgba(255,255,255,.12);color:#eef5e6;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:4px 10px;cursor:pointer;vertical-align:middle;min-height:32px}
-.hud{position:absolute;background:#f8f8e8;border:.2em solid #384050;border-radius:0;box-shadow:inset 0 0 0 .14em #d8d8c0;padding:.25em .65em .4em;color:#383838;font-size:.85em;line-height:1.25;text-shadow:.07em .07em 0 #d0d0c8;-webkit-font-smoothing:none;font-smooth:never;
+.hud{position:absolute;background:#f8f8e8;border:.2em solid #384050;border-radius:0;box-shadow:inset 0 0 0 .14em #d8d8c0;padding:.25em .65em .4em;color:#383838;font-size:.95em;line-height:1.2;text-shadow:.07em .07em 0 #d0d0c8;
   clip-path:polygon(.3em 0,calc(100% - .3em) 0,100% .3em,100% calc(100% - .3em),calc(100% - .3em) 100%,.3em 100%,0 calc(100% - .3em),0 .3em)}   /* 角を1段欠いたドット絵の枠 */
 #ehud{left:2.5%;top:5%;width:43%}#phud{right:1.5%;top:41%;width:46%}
 .hud .nm{display:flex;justify-content:space-between;gap:.5em;white-space:nowrap}
