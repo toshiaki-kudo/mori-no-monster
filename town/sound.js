@@ -3,6 +3,7 @@
 window.Sound = (() => {
   let ctx = null, master = null, musicGain = null, sfxGain = null, noiseBuf = null, revIn = null;
   let muted = false;
+  const SFX_GAIN = 0.9;   // 効果音全体の音量
   try { muted = localStorage.getItem('morimon_mute') === '1'; } catch (e) {}
   const NOTE = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
   const freq = n => {   // 'C#5' → Hz
@@ -16,7 +17,7 @@ window.Sound = (() => {
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.16; master.connect(ctx.destination);
     musicGain = ctx.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); revIn = hall(ctx, musicGain);
-    sfxGain = ctx.createGain(); sfxGain.gain.value = 0.9; sfxGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = SFX_GAIN; sfxGain.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     if (pending) { const p = pending; pending = null; play(p); }
@@ -308,10 +309,12 @@ window.Sound = (() => {
     // トレーナー戦：野生と同じ型・楽器で、イ短調・176BPM。イントロは駆け上がり、メロディは高いところから歌い出す
     trainer: battleSong({ bpm: 176, shift: -3, lead: [...rise, ...hits('G5'), ...trainerBody], harm: [...sh(rise, -12), ...hits('D5'), ...harmony(trainerBody, BATTLE)] }),
     // 勝利・捕獲のジングル（ループしない）
-    win: { bpm: 160, loop: false, tracks: [
-      { type: 'pulse25', vol: 0.5, notes: [['C5', .5], ['E5', .5], ['G5', .5], ['C6', 1.5], ['A5', .5], ['B5', .5], ['C6', 2]], vib: true },
-      { type: 'pulse12', vol: 0.25, notes: [['E4', .5], ['G4', .5], ['C5', .5], ['E5', 1.5], ['F5', .5], ['G5', .5], ['E5', 2]] },
-      { type: 'triangle', vol: 0.9, notes: [['C3', 1.5], ['G2', 1], ['F2', 1], ['C3', 2]] },
+    win: { bpm: 160, loop: false, tracks: [   // 戦闘曲になじむよう、金管・弦・ベースと残響で（メロディは前と同じ）
+      { type: 'brass', vol: 0.55, vib: true, rev: true, notes: [['C5', .5], ['E5', .5], ['G5', .5], ['C6', 1.5], ['A5', .5], ['B5', .5], ['C6', 2]] },
+      { type: 'brass', vol: 0.25, rev: true, notes: [['E4', .5], ['G4', .5], ['C5', .5], ['E5', 1.5], ['F5', .5], ['G5', .5], ['E5', 2]] },
+      ...[['E4', 'F4', 'E4'], ['G4', 'A4', 'G4']].map(ns => ({ type: 'strings', vol: 0.16, release: 0.4, rev: true, notes: [[ns[0], 1.5], [ns[1], 2.5], [ns[2], 2]] })),
+      { type: 'bass', vol: 0.85, rev: true, notes: [['C3', 1.5], ['G2', 1], ['F2', 1.5], ['C3', 2]] },
+      { type: 'drum', vol: 0.4, rev: true, notes: [['k', 1.5], ['k', 1], ['s', 1.5], ['kc', 2]] },
     ] },
     // トレーナーに勝ったときのファンファーレ（金管・弦で、ハ長調）
     trainerwin: { bpm: 150, loop: false, tracks: [
@@ -374,7 +377,7 @@ window.Sound = (() => {
       case 'hit': noise(t, 0.18, 0.7, o, 200, 5000, 300); tone('square', 220, t, 0.08, 0.3, o, 90); break;
       case 'super': noise(t, 0.3, 0.9, o, 100, 7000, 200); tone('square', 330, t, 0.15, 0.35, o, 60); break;
       case 'weak': noise(t, 0.1, 0.4, o, 400, 2000, 400); break;
-      case 'faint': tone('square', 700, t, 0.5, 0.3, o, 80); break;
+      case 'faint': tone('triangle', 620, t, 0.55, 0.3, o, 90); break;   // 柔らかい音で下がっていく（角の立った矩形波だと大きく聞こえた）
       case 'throw': tone('triangle', 300, t, 0.25, 0.5, o, 900); break;
       case 'shake': tone('triangle', 260, t, 0.06, 0.6, o); tone('triangle', 200, t + 0.08, 0.06, 0.6, o); break;
       case 'levelup': ['C6', 'E6', 'G6', 'C7'].forEach((n, i) => tone('square', freq(n), t + i * 0.07, 0.09, 0.3, o)); break;
@@ -391,20 +394,23 @@ window.Sound = (() => {
     if (master) master.gain.value = m ? 0 : 0.16;
   }
   // 曲を音声ファイル（WAV）に書き出す：試聴用。ゲーム中の鳴らし方と同じ音の作り方を使う
-  async function render(name, loops = 1, rate = 22050) {
-    const song = SONGS[name], beat = 60 / song.bpm, total = length(song);
-    const intro = song.intro || 0, len = (intro + (total - intro) * loops) * beat + 2;
-    const keep = [ctx, master, musicGain, noiseBuf, revIn];
+  async function render(name, loops = 1, rate = 22050) {   // 'sfx:faint' のように書くと効果音を書き出す（音量の確認用）
+    const isSfx = name.startsWith('sfx:'), song = isSfx ? null : SONGS[name];
+    const beat = isSfx ? 0 : 60 / song.bpm, total = isSfx ? 0 : length(song);
+    const intro = isSfx ? 0 : song.intro || 0, len = isSfx ? 1.5 : (intro + (total - intro) * loops) * beat + 2;
+    const keep = [ctx, master, musicGain, sfxGain, noiseBuf, revIn];
     const off = new OfflineAudioContext(1, Math.ceil(len * rate), rate);
     ctx = off; master = off.createGain(); master.gain.value = 0.5; master.connect(off.destination);
     musicGain = off.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); revIn = hall(off, musicGain);
+    sfxGain = off.createGain(); sfxGain.gain.value = SFX_GAIN; sfxGain.connect(master);
     noiseBuf = off.createBuffer(1, rate, rate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    song.tracks.forEach(tr => {
+    if (isSfx) sfx(name.slice(4));
+    else song.tracks.forEach(tr => {
       let t = 0.02; const back = loopIndex(tr, intro);
       for (let l = 0; l < loops; l++) for (let i = l ? back : 0; i < tr.notes.length; i++) { const [n, b] = tr.notes[i]; note(tr, n, t, b * beat); t += b * beat; }
     });
-    [ctx, master, musicGain, noiseBuf, revIn] = keep;
+    [ctx, master, musicGain, sfxGain, noiseBuf, revIn] = keep;
     const buf = await off.startRendering(), pcm = buf.getChannelData(0);
     const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
     const w = (o, str) => { for (let i = 0; i < str.length; i++) out.setUint8(o + i, str.charCodeAt(i)); };
