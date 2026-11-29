@@ -18,7 +18,9 @@ const dlg = {
     const lines = text.split('\n');
     this.pages = [];
     for (let i = 0; i < lines.length; i += 2) this.pages.push(lines.slice(i, i + 2).join('\n'));
-    this.page = 0; this.open = true; dlgEl.hidden = false; dlgEl.classList.remove('prompt');
+    this.page = 0; this.open = true;
+    dlgText.textContent = ''; dlgEl.classList.remove('prompt', 'done');   // 前のメッセージが一瞬見えないよう、窓を出す前に文字を消す
+    dlgEl.hidden = false;
     this.type();
     return new Promise(r => (this.resolve = r));
   },
@@ -29,7 +31,7 @@ const dlg = {
   clear() { clearInterval(this.typing); this.typing = null; this.open = false; dlgEl.hidden = true; dlgEl.classList.remove('prompt'); },
   type() {
     const full = this.pages[this.page]; let n = 0;
-    dlgEl.classList.remove('done');
+    dlgText.textContent = ''; dlgEl.classList.remove('done');
     clearInterval(this.typing);
     this.typing = setInterval(() => {
       n++; dlgText.textContent = full.slice(0, n);
