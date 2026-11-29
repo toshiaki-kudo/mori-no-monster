@@ -134,14 +134,14 @@ const SP = {
   hinokoro: { name: 'ヒノコロ', type: '火', hp: 39, atk: 54, def: 43, spd: 65, exp: 60,
     learn: [[1, 'tackle'], [1, 'growl'], [5, 'ember'], [8, 'blaze']],
     front: 'hinokoro_front', back: 'hinokoro_back', fbox: [11, 9, 54, 54], bbox: [12, 8, 50, 55] },
-  shizukumo: { name: 'シズクモ', type: '水', hp: 44, atk: 48, def: 55, spd: 50, exp: 60,
+  shizunya: { name: 'シズニャ', type: '水', hp: 44, atk: 48, def: 55, spd: 50, exp: 60,
     learn: [[1, 'tackle'], [1, 'growl'], [5, 'splash'], [8, 'whirl']],
-    front: 'shizukumo_front', back: 'shizukumo_back', fbox: [15, 8, 51, 56], bbox: [15, 8, 49, 55] },
-  happaru: { name: 'ハッパル', type: '草', hp: 45, atk: 49, def: 50, spd: 45, exp: 60,
+    front: 'shizunya_front', back: 'shizunya_back', fbox: [15, 8, 51, 56], bbox: [15, 8, 49, 55] },
+  meburisu: { name: 'メブリス', type: '草', hp: 45, atk: 49, def: 50, spd: 45, exp: 60,
     learn: [[1, 'tackle'], [1, 'guard'], [5, 'leaf'], [8, 'vine']],
-    front: 'happaru_front', back: 'happaru_back', fbox: [10, 9, 55, 55], bbox: [13, 8, 46, 55] },
+    front: 'meburisu_front', back: 'meburisu_back', fbox: [10, 9, 55, 55], bbox: [13, 8, 46, 55] },
 };
-const WILD = ['hinokoro', 'shizukumo', 'happaru'];   // 草むらに出るモンスター（均等）
+const WILD = ['hinokoro', 'shizunya', 'meburisu'];   // 草むらに出るモンスター（均等）
 function calc(m) { const b = SP[m.id]; m.maxhp = Math.floor(b.hp * m.lv / 25) + m.lv + 12; m.atk = Math.floor(b.atk * m.lv / 25) + 6; m.def = Math.floor(b.def * m.lv / 25) + 6; m.spd = Math.floor(b.spd * m.lv / 25) + 6; }
 function makeMon(id, lv) {
   const m = { id, name: SP[id].name, lv, exp: 0, stage: { atk: 0, def: 0 } };
@@ -215,7 +215,7 @@ class Town extends Phaser.Scene {
   async chooseStarter() {   // 最初の相棒を3体から選ぶ
     G.battling = true;   // 選ぶまで歩けないように
     await dlg.show('ミドリバタウンに ようこそ！\nたびの あいぼうを 1たい えらんでね。');
-    const ids = ['hinokoro', 'shizukumo', 'happaru'];
+    const ids = ['hinokoro', 'shizunya', 'meburisu'];
     let k = -1;
     while (k < 0) {
       dlg.hold('どの モンスターに する？');
