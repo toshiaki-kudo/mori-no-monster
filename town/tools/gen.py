@@ -151,7 +151,7 @@ events = [
     dict(id=8, name='player', type='spawn', x=6 * 16, y=(o + 13) * 16, width=16, height=16, rotation=0, visible=True, point=False, properties=[]),
     dict(id=9, name='npc', type='spawn', x=17 * 16, y=(o + 22) * 16, width=16, height=16, rotation=0, visible=True, point=False,
          properties=[dict(name='text', type='string', value='みて！ はなが かぜに ゆれてるよ。\nこの まち、すきなんだ。')]),
-    ev(10, 'sign', 16, 2, '↑ みどりの もり\nもりの ばんにんに みとめられた ものだけ とおれる'),
+    ev(10, 'sign', 16, 2, '↑ この さき みどりの もり\fもりの ばんにんに\nみとめられた ものだけ とおれる'),
     dict(id=11, name='trainer', type='spawn', x=14 * 16, y=2 * 16, width=16, height=16, rotation=0, visible=True, point=False, properties=[]),
     ev(12, 'forest', 14, 0, ''), ev(13, 'forest', 15, 0, ''),
 ]

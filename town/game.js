@@ -15,9 +15,11 @@ const dlgEl = document.getElementById('dlg'), dlgText = document.getElementById(
 const dlg = {
   open: false, pages: [], page: 0, typing: null, resolve: null,
   show(text) {
-    const lines = text.split('\n');
-    this.pages = [];
-    for (let i = 0; i < lines.length; i += 2) this.pages.push(lines.slice(i, i + 2).join('\n'));
+    this.pages = [];   // 2行ずつで1ページ。\f のところでは行が余っていてもページを送る
+    for (const part of text.split('\f')) {
+      const lines = part.split('\n');
+      for (let i = 0; i < lines.length; i += 2) this.pages.push(lines.slice(i, i + 2).join('\n'));
+    }
     this.page = 0; this.open = true;
     dlgText.textContent = ''; dlgEl.classList.remove('prompt', 'done');   // 前のメッセージが一瞬見えないよう、窓を出す前に文字を消す
     dlgEl.hidden = false;
@@ -255,7 +257,7 @@ class Town extends Phaser.Scene {
     if (sv) {
       G.battling = true;
       let k = -1;
-      while (k < 0) { dlg.hold('きろくが のこっています。'); k = await menu.show(['つづきから', 'はじめから'], 1); }
+      while (k < 0) { dlg.hold('きろくが\nのこっています。'); k = await menu.show(['つづきから', 'はじめから'], 1); }
       dlg.clear(); G.battling = false;
       if (k === 0) {
         G.party = sv.party.map(restoreMon).filter(Boolean); G.stones = sv.stones ?? 5; G.flags = sv.flags || {};
@@ -275,13 +277,13 @@ class Town extends Phaser.Scene {
     const ids = ['hinokoro', 'shizunya', 'meburisu'];
     let k = -1;
     while (k < 0) {
-      dlg.hold('どの モンスターに する？');
+      dlg.hold('どの モンスターに\nする？');
       k = await menu.show(ids.map(id => `${SP[id].name}（${SP[id].type}）`), 1);
     }
     dlg.clear();
     G.party = [makeMon(ids[k], 5)]; G.stones = 5;
     G.battling = false; saveGame(this); Sound.play('town');
-    this.talk(`${SP[ids[k]].name}が あいぼうに なった！\nじゅうじキーで あるける。Bを おしながら はしれる。\nきたの くさむらには やせいの モンスターが いるよ。\n火は草に、草は水に、水は火に つよい！`);
+    this.talk(`${SP[ids[k]].name}が あいぼうに なった！\fじゅうじキーで あるける。\nBを おしながら はしれる。\fきたの くさむらには\nやせいの モンスターが いるよ。\f火は草に、草は水に、\n水は火に つよい！`);
   }
   makeWalker(key, tx, ty, dir) {
     const s = this.add.sprite(tx * 16 + 8, ty * 16 + 16, key, 0).setOrigin(0.5, 1);
@@ -596,10 +598,10 @@ class Battle extends Phaser.Scene {
     if (mv.pow === 0) {
       if (mv.eff === 'defUp') {
         if (a.stage.def >= 3) return dlg.show('しかし なにも おこらない！');
-        a.stage.def++; Sound.sfx('stat'); return dlg.show(`${this.who(a)}の ぼうぎょが あがった！`);
+        a.stage.def++; Sound.sfx('stat'); return dlg.show(`${this.who(a)}の\nぼうぎょが あがった！`);
       }
       if (d.stage.atk <= -3) return dlg.show('しかし なにも おこらない！');
-      d.stage.atk--; Sound.sfx('statdown'); return dlg.show(`${this.who(d)}の こうげきが さがった！`);
+      d.stage.atk--; Sound.sfx('statdown'); return dlg.show(`${this.who(d)}の\nこうげきが さがった！`);
     }
     const e = eff(mv.type, SP[d.id].type), stab = mv.type === SP[a.id].type ? 1.5 : 1, crit = Math.random() < 1 / 16;
     let dmg = Math.floor(((2 * a.lv / 5 + 2) * mv.pow * (a.atk * mult(a.stage.atk)) / (d.def * mult(d.stage.def)) / 50 + 2) * e * stab * (.85 + Math.random() * .15) * (crit ? 1.5 : 1));
@@ -634,7 +636,7 @@ class Battle extends Phaser.Scene {
       if (this.foe.hp <= 0) {
         await this.faint(this.foeS); if (!this.trainer) Sound.play('win'); await dlg.show(`${this.who(this.foe)}は たおれた！`);
         const g = Math.floor(SP[this.foe.id].exp * this.foe.lv / 7 * (this.trainer ? 1.5 : 1));   // トレーナーのモンスターは経験値が多い
-        await dlg.show(`${this.me.name}は ${g} けいけんちを もらった！`); await this.gainExp(this.me, g);
+        await dlg.show(`${this.me.name}は\n${g} けいけんちを もらった！`); await this.gainExp(this.me, g);
         if (this.trainer && ++this.foeIdx < this.trainer.team.length) {   // まだ控えがいる
           this.foe = this.trainer.team[this.foeIdx]; await this.sendFoe(); return null;
         }
@@ -649,7 +651,7 @@ class Battle extends Phaser.Scene {
       if (this.me.hp <= 0) {
         await this.faint(this.meS); await dlg.show(`${this.me.name}は たおれた！`);
         if (!G.party.some(m => m.hp > 0)) { await dlg.show('たたかえる モンスターが いない…'); await dlg.show('めのまえが まっくらに なった！'); return 'lose'; }
-        let k; do { k = await this.pickParty('つぎは だれを だす？', false); } while (k < 0 || G.party[k].hp <= 0);
+        let k; do { k = await this.pickParty('つぎは だれを\nだす？', false); } while (k < 0 || G.party[k].hp <= 0);
         this.me = G.party[k]; this.me.stage = { atk: 0, def: 0 }; this.upd(); await dlg.show(`いけっ！ ${this.me.name}！`); this.putMe();
         return null;
       }
@@ -679,11 +681,11 @@ class Battle extends Phaser.Scene {
     if (ok) {
       Sound.play('win'); await dlg.show(`やった！ ${this.foe.name}を つかまえた！`);
       if (G.party.length < 6) { this.foe.stage = { atk: 0, def: 0 }; G.party.push(this.foe); await dlg.show(`${this.foe.name}が なかまに くわわった！`); }
-      else await dlg.show('なかまが いっぱいなので にがしてあげた。');
+      else await dlg.show('なかまが いっぱいなので\nにがしてあげた。');
       return true;
     }
     gem.destroy(); this.foeS.setScale(1); await this.tween({ targets: this.foeS, alpha: 1, duration: 150 });
-    await dlg.show('ああっ！ とらえ石から でてきてしまった！');
+    await dlg.show('ああっ！\nとらえ石から でてきてしまった！');
     return false;
   }
   async run() {
@@ -709,7 +711,7 @@ class Battle extends Phaser.Scene {
       await this.sendFoe(); $('ehud').style.visibility = 'visible'; this.upd();
     } else {
       hud.show(true); $('phud').style.visibility = 'hidden'; this.upd();
-      await dlg.show(`あっ！ やせいの ${this.foe.name}が とびだしてきた！`);
+      await dlg.show(`あっ！ やせいの ${this.foe.name}が\nとびだしてきた！`);
     }
     await dlg.show(`いけっ！ ${this.me.name}！`);
     this.putMe(); $('phud').style.visibility = 'visible'; this.upd(); await wait(250);
@@ -734,7 +736,7 @@ class Battle extends Phaser.Scene {
         if (await this.throwStone()) { result = 'caught'; break; }
         result = await this.turn(null);
       } else if (cmd === 2) {
-        const k = await this.pickParty('だれと いれかえる？');
+        const k = await this.pickParty('だれと\nいれかえる？');
         if (k < 0) continue;
         if (G.party[k] === this.me) { await dlg.show('もう たたかっている！'); continue; }
         if (G.party[k].hp <= 0) { await dlg.show('ひんしで たたかえない！'); continue; }
