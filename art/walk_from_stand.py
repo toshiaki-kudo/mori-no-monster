@@ -16,11 +16,11 @@ cell = lambda c: sheet.crop((c * S, 0, c * S + S, S))
 if who == 'hero':
     PAL = {'a': (0, 0, 18), 's': (241, 166, 138), 'w': (255, 255, 252), 'o': (223, 96, 64), 'O': (179, 61, 62)}
     Y0 = 19  # 足が始まる行
-    FRONT = {  # x=8〜16
-        'stand': ["assa.assa", "awwa.awwa", "aooa.aOoa", "aaaa.aaaa"],
-        'stepA': ["assa.assa", "aooa.awwa", "aaaa.aOoa", ".....aaaa"],   # 左足を上げる
+    FRONT = {  # x=9〜14。女の子と同じ太さ（1ドット幅の足）にそろえる
+        'stand': ["asaasa", "awaawa", "aoaaoa", "aaaaaa"],
+        'stepA': ["awaasa", "aoaawa", "aaaaoa", "...aaa"],   # 左足を上げる
     }
-    FX = 8
+    FX = 9
     SIDE = {  # x=7〜15、左向き（左が前）
         'stand': ["...assa..", "...awwa..", "..aoooa..", "..aaaaa.."],
         'stepA': ["...asssa.", "..awaawa.", ".aooaaOOa", ".aaaaaaaa"],
