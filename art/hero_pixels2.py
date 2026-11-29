@@ -36,11 +36,11 @@ BACK_HEAD = mirror([
     "...KKsSS",   # 11 首
 ])
 BODY_F = mirror([
-    "...KTTTT",   # 12 えり
-    "..KTTTTT",   # 13
-    ".KTKTTTT",   # 14 そで
-    ".KSKTTTT",   # 15 手
-    "..KKBBBB",   # 16 半ズボン
+    "....KTTT",   # 12 えり
+    "...KTTTT",   # 13
+    "..KTKTTT",   # 14 そで（腕込みで12ドット幅）
+    "..KSKTTT",   # 15 手
+    "...KBBBB",   # 16 半ズボン
     "...KBBBB",   # 17
 ])
 LEGS_FB = {
@@ -64,15 +64,15 @@ SIDE_HEAD = [
     "...KKsSSSKK.....",  # 11 あご
 ]
 SIDE_BODY = [
-    ".....KTTTK......",  # 12 肩
-    "....KTTTTTK.....",  # 13
-    "....KTTtTTK.....",  # 14 腕（そでの影）
-    "....KTKSKTK.....",  # 15 手
-    "....KBBBBBK.....",  # 16
-    "....KBBBBBK.....",  # 17
+    "....KTTTTTK.....",  # 12 肩
+    "...KTTTTTTTK....",  # 13 正面との厚みの差を小さく（9ドット幅）
+    "...KTTTtTTTK....",  # 14 腕（そでの影）
+    "...KTTKSKTTK....",  # 15 手
+    "...KBBBBBBBK....",  # 16
+    "...KBBBBBBBK....",  # 17
 ]
 LEGS_SIDE = {
-    'stand': [".....KSSSK......", "....KOOOOK......", "....KKKKKK......"],
+    'stand': ["....KSSSSK......", "...KOOOOOK......", "...KKKKKKK......"],
     'walkA': ["....KSSKKsK.....", "...KSSK.KsK.....", "...KOOK.KOOK....", "...KKKK.KKKK...."],
     'walkB': ["....KssKKSK.....", "...KssK.KSK.....", "...KOOK.KOOK....", "...KKKK.KKKK...."],
 }
