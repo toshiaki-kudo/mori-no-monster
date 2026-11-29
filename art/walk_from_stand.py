@@ -17,11 +17,11 @@ cell = lambda c: sheet.crop((c * S, 0, c * S + S, S))
 if who == 'hero':
     PAL = {'a': (0, 0, 18), 's': (241, 166, 138), 'w': (255, 255, 252), 'o': (223, 96, 64), 'O': (179, 61, 62)}
     Y0 = 19  # 足が始まる行
-    FRONT = {  # x=10〜14（中心12＝体の中心）。1ドット幅の足。偶数幅だと半ドット左にずれるので奇数幅にする
-        'stand': ["asasa", "awawa", "aoaoa", "aaaaa"],
-        'stepA': ["awasa", "aoawa", "aaaoa", "..aaa"],   # 左足を上げる
+    FRONT = {  # x=9〜15（中心12＝体の中心）。女の子と同じく左右の足を離して内股に見えないように（間は透明）
+        'stand': ["asa.asa", "awa.awa", "aoa.aoa", "aaa.aaa"],
+        'stepA': ["awa.asa", "aoa.awa", "aaa.aoa", "....aaa"],   # 左足を上げる
     }
-    FX = 10
+    FX = 9
     BACK = {  # 背中は体の中心が11.5列目なので、偶数幅の足（x=9〜14）で中心を合わせる
         'stand': ["asaasa", "awaawa", "aoaaoa", "aaaaaa"],
         'stepA': ["awaasa", "aoaawa", "aaaaoa", "...aaa"],
