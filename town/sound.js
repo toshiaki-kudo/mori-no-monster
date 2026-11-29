@@ -1,7 +1,7 @@
 /* ---------- 音：GBAの音源と同じ仕組み（幅を変えられる矩形波・三角波・ノイズ）をWeb Audioで鳴らす ----------
    曲はこのゲームのためのオリジナル。音符は [音名, 拍数]、休符は 'R'。 */
 window.Sound = (() => {
-  let ctx = null, master = null, musicGain = null, sfxGain = null, noiseBuf = null;
+  let ctx = null, master = null, musicGain = null, sfxGain = null, noiseBuf = null, revIn = null;
   let muted = false;
   try { muted = localStorage.getItem('morimon_mute') === '1'; } catch (e) {}
   const NOTE = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
@@ -15,7 +15,7 @@ window.Sound = (() => {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.16; master.connect(ctx.destination);
-    musicGain = ctx.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master);
+    musicGain = ctx.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); revIn = hall(ctx, musicGain);
     sfxGain = ctx.createGain(); sfxGain.gain.value = 0.9; sfxGain.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -67,22 +67,60 @@ window.Sound = (() => {
     const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     s.connect(f); f.connect(h); h.connect(g); g.connect(out); s.start(t); s.stop(t + dur + 0.02);
   }
+  // ホールの響き（残響）：作った「響きの型」を通すと、乾いた電子音が部屋で鳴っている音になる
+  function hall(c, dest) {
+    const len = Math.floor(c.sampleRate * 1.8), ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    const cv = c.createConvolver(); cv.buffer = ir;
+    const inp = c.createGain(), wet = c.createGain(); wet.gain.value = 0.32;
+    inp.connect(dest); inp.connect(cv); cv.connect(wet); wet.connect(dest);
+    return inp;
+  }
+  // 楽器の音：ピコピコ音ではなく、GBAのサンプル音源（金管・弦・ハープ・ベース）に寄せた音
+  const INST = {
+    brass:   { o: [['sawtooth', -7], ['sawtooth', 7]], atk: .03, sus: .7, f: [350, 3200, 1500], q: 1.4 },   // 鳴り始めに音が明るく開く
+    strings: { o: [['sawtooth', -10], ['sawtooth', 0], ['sawtooth', 10]], atk: .2, sus: 1, f: [1500, 1900, 1900], q: .5 },
+    harp:    { o: [['triangle', 0], ['sawtooth', 4]], atk: .004, sus: .12, f: [2600, 2600, 800], q: .7 },
+    bass:    { o: [['triangle', 0], ['sawtooth', 0]], atk: .005, sus: .45, f: [1000, 1000, 380], q: 1 },
+  };
+  function inst(kind, f, t, dur, vol, out, opt) {
+    const c = INST[kind], g = ctx.createGain(), fl = ctx.createBiquadFilter();
+    fl.type = 'lowpass'; fl.Q.value = c.q;
+    fl.frequency.setValueAtTime(c.f[0], t); fl.frequency.linearRampToValueAtTime(c.f[1], t + c.atk + .02);
+    fl.frequency.exponentialRampToValueAtTime(c.f[2], t + c.atk + .3);
+    const atk = Math.min(c.atk, dur * .5), rel = Math.min(opt.release || .08, dur * .3), sus = vol * c.sus;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + atk);
+    g.gain.linearRampToValueAtTime(sus, t + atk + .25 > t + dur - rel ? t + dur - rel : t + atk + .25);
+    g.gain.setValueAtTime(sus, t + dur - rel); g.gain.linearRampToValueAtTime(0, t + dur);
+    c.o.forEach(([type, cents]) => {
+      const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = cents;
+      if (opt.vib && dur > .35) {
+        const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.2;
+        lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + .25); lg.gain.linearRampToValueAtTime(18, t + .45);
+        l.connect(lg); lg.connect(o.detune); l.start(t); l.stop(t + dur + .02);
+      }
+      o.connect(fl); o.start(t); o.stop(t + dur + .02);
+    });
+    fl.connect(g); g.connect(out);
+  }
   // 1音を鳴らす（ゲーム中も書き出しも同じ処理）
   function note(tr, n, t, dur) {
     if (n === 'R') return;
-    if (tr.type === 'drum') {   // k=バスドラ s=スネア h=ハイハット c=シンバル t=タム（'kc' のように重ねられる）
+    const out = tr.rev ? revIn : musicGain;
+    if (tr.type === 'drum') {   // k=バスドラ s=スネア h=ハイハット c=シンバル t,u=ティンパニ風（'kc' のように重ねられる）
       const v = tr.vol;
       for (const d of n) {
-        if (d === 'k') { tone('sine', 130, t, 0.16, v * 1.8, musicGain, 40); noise(t, 0.015, v * 0.5, musicGain, 0, 3000, 1000); }
-        if (d === 's') { noise(t, 0.16, v * 0.9, musicGain, 800, 7000, 1800); tone('triangle', 190, t, 0.07, v * 0.9, musicGain, 140); }
-        if (d === 'h') noise(t, 0.04, v * 0.35, musicGain, 7000);
-        if (d === 'c') noise(t, 0.9, v * 0.45, musicGain, 4000, 12000, 5000);
-        if (d === 't') tone('sine', 220, t, 0.14, v * 1.3, musicGain, 90);
-        if (d === 'u') tone('sine', 150, t, 0.16, v * 1.3, musicGain, 65);
+        if (d === 'k') { tone('sine', 120, t, 0.2, v * 1.8, out, 40); noise(t, 0.015, v * 0.4, out, 0, 3000, 1000); }
+        if (d === 's') { noise(t, 0.18, v * 0.85, out, 700, 6000, 1500); tone('triangle', 200, t, 0.08, v * 0.8, out, 150); }
+        if (d === 'h') noise(t, 0.035, v * 0.25, out, 7500);
+        if (d === 'c') noise(t, 1.4, v * 0.4, out, 3500, 11000, 4000);
+        if (d === 't') { tone('sine', 98, t, 0.45, v * 1.6, out, 92); noise(t, 0.05, v * 0.3, out, 0, 800, 300); }
+        if (d === 'u') { tone('sine', 73, t, 0.5, v * 1.6, out, 69); noise(t, 0.05, v * 0.3, out, 0, 700, 250); }
       }
       return;
     }
-    tone(tr.type, freq(n), t, dur * (tr.gate || 0.92), tr.vol * (tr.type === 'triangle' ? 0.9 : 0.35), musicGain, 0, tr);
+    if (INST[tr.type]) return inst(tr.type, freq(n), t, dur * (tr.gate || 0.95), tr.vol * 0.28, out, tr);
+    tone(tr.type, freq(n), t, dur * (tr.gate || 0.92), tr.vol * (tr.type === 'triangle' ? 0.9 : 0.35), out, 0, tr);
   }
 
   /* ---------- 曲づくりの道具：コード進行から伴奏を自動で作る ---------- */
@@ -149,23 +187,24 @@ window.Sound = (() => {
   // 3+3+2 の跳ねるリズム、6小節目で半音上の D♭ に飛ぶ意外性、15小節目で C を長調にして一瞬明るく光らせる
   const BATTLE = ['Cm', 'Cm', 'Ab', 'Bb', 'Cm', 'Db', 'Bb', 'G',
                   'Ab', 'Bb', 'Eb', 'Cm', 'Ab', 'Bb', 'C', 'G7'];
+  // メロディは和音の音を跳ねて回るのではなく、音階をなめらかに進み、拍の手前に食い込むリズムで歌わせる
   const battleLead = flat([
-    [['G5', 1.5], ['C6', 1.5], ['Eb6', 1]],
-    [['D6', 1], ['C6', .5], ['Bb5', .5], ['C6', 2]],
-    [['Eb6', 1.5], ['C6', 1.5], ['Ab5', 1]],
-    [['Bb5', 1.5], ['D6', 1.5], ['F6', 1]],
-    [['Eb6', 3], ['D6', .5], ['C6', .5]],
-    [['Db6', 1.5], ['C6', .5], ['Ab5', 1], ['F5', 1]],
-    [['F5', .5], ['Bb5', .5], ['D6', .5], ['F6', .5], ['Eb6', 1], ['D6', 1]],
-    [['B5', .5], ['C6', .5], ['D6', 1], ['G5', .5], ['B5', .5], ['D6', 1]],
-    [['C6', 1.5], ['Ab5', 1.5], ['C6', 1]],
-    [['D6', 1.5], ['Bb5', 1.5], ['D6', 1]],
-    [['Eb6', 1], ['G6', 1], ['F6', .5], ['Eb6', .5], ['Bb5', 1]],
-    [['C6', 3], ['R', .5], ['G5', .5]],
-    [['Ab5', 1], ['C6', .5], ['Eb6', 1.5], ['C6', 1]],
-    [['Bb5', 1], ['D6', .5], ['F6', 1.5], ['D6', 1]],
-    [['E6', 3], ['D6', .5], ['E6', .5]],
-    [['F6', 1], ['D6', 1], ['B5', 1], ['G5', 1]],
+    [['C5', .5], ['D5', .5], ['Eb5', 1], ['D5', .5], ['Eb5', .5], ['G5', 1]],
+    [['F5', .75], ['Eb5', .75], ['D5', .5], ['Eb5', 1.5], ['G5', .5]],
+    [['Ab5', 1.5], ['G5', .5], ['F5', .5], ['Eb5', .5], ['C5', 1]],
+    [['D5', .5], ['Eb5', .5], ['F5', 1.5], ['Eb5', .5], ['D5', .5], ['Bb4', .5]],
+    [['C5', 2.5], ['R', .5], ['G4', .5], ['C5', .5]],
+    [['Db5', .75], ['C5', .75], ['Db5', .5], ['F5', 1.5], ['Ab5', .5]],
+    [['G5', .75], ['F5', .75], ['D5', .5], ['F5', 1], ['Bb5', 1]],
+    [['B5', 1.5], ['Ab5', .5], ['G5', .5], ['F5', .5], ['D5', 1]],
+    [['Eb5', .5], ['F5', .5], ['G5', .5], ['Ab5', 2], ['C6', .5]],
+    [['Bb5', .75], ['Ab5', .75], ['G5', .5], ['F5', 1.5], ['D5', .5]],
+    [['Eb5', .5], ['F5', .5], ['G5', 1], ['Bb5', 1], ['Ab5', .5], ['G5', .5]],
+    [['G5', 3], ['R', .5], ['G5', .5]],
+    [['Ab5', .75], ['G5', .75], ['Ab5', .5], ['C6', 1.5], ['Bb5', .5]],
+    [['Ab5', .75], ['G5', .75], ['F5', .5], ['D6', 1.5], ['C6', .5]],
+    [['C6', .5], ['B5', .5], ['C6', .5], ['D6', .5], ['E6', 2]],
+    [['D6', .75], ['C6', .75], ['B5', .5], ['G5', 1], ['F5', .5], ['D5', .5]],
   ]);
   // やまびこ：主旋律を少し遅らせて小さく重ねる（GBAのルビサファでよく使われた手法）
   const echo = (notes, d) => { const e = [['R', d], ...notes.map(n => [...n])]; e[e.length - 1][1] -= d; return e; };
@@ -185,19 +224,18 @@ window.Sound = (() => {
       { type: 'drum', vol: 0.15, notes: Array(16).fill([['k', 1], ['h', 1], ['k', .5], ['h', .5], ['h', 1]]).flat() },
     ] },
     battle: { bpm: 164, loop: true, beats: 64, tracks: [
-      { type: 'square', vol: 0.45, decay: 0.85, vib: true, notes: battleLead },
-      { type: 'pulse25', vol: 0.2, decay: 0.8, notes: harmony(battleLead, BATTLE) },   // 和音の音でハモる
-      { type: 'pulse25', vol: 0.11, notes: echo(battleLead, .25) },
-      ...[1, 2].map(i => ({ type: 'pulse25', vol: 0.2, gate: 0.3, notes: perHalf(BATTLE, (ch, b) =>   // ブラスの合いの手（3+3+2で短く叩く）
-          [[up(ch[1][i], 12), 1.5], [up(ch[1][i], 12), 1.5], [up(ch[1][i], 12), 1]]) })),
-      ...[1, 2, 3].map(i => ({ ...STR, lp: 1300, attack: 0.15, vol: 0.1, notes: perHalf(BATTLE, (ch, b) => [[ch[1][i], b]]) })),
-      { type: 'pulse12', vol: 0.09, gate: 0.5, notes: perHalf(BATTLE, pattern([0, 1, 2, 3, 2, 1, 0, 1], .25)) },
-      { type: 'triangle', vol: 0.9, gate: 0.7, notes: BATTLE.flatMap((c, i) => {   // オクターブで刻む低音。区切りの小節は半音ずつ上がって次へつなぐ
+      { type: 'brass', vol: 0.5, vib: true, rev: true, notes: battleLead },                     // 主旋律：金管
+      { type: 'brass', vol: 0.24, rev: true, notes: harmony(battleLead, BATTLE) },              // 和音の音でハモる金管
+      ...[1, 2].map(i => ({ type: 'brass', vol: 0.2, gate: 0.32, rev: true, notes: perHalf(BATTLE, (ch, b) =>   // 3+3+2で短く叩く合いの手
+          [[ch[1][i], 1.5], [ch[1][i], 1.5], [ch[1][i], 1]]) })),
+      ...[1, 2, 3].map(i => ({ type: 'strings', vol: 0.15, release: 0.25, rev: true, notes: perHalf(BATTLE, (ch, b) => [[up(ch[1][i], 12), b]]) })),
+      { type: 'harp', vol: 0.16, rev: true, notes: perHalf(BATTLE, pattern([0, 1, 2, 3, 2, 1, 0, 1], .25)) },   // 細かい分散和音はハープで
+      { type: 'bass', vol: 0.75, gate: 0.8, rev: true, notes: BATTLE.flatMap((c, i) => {   // 区切りの小節は半音ずつ上がって次へつなぐ
           const r = CH[c][0];
           if (i === 7 || i === 15) return [['G2', 1], ['Ab2', 1], ['A2', 1], ['B2', 1]];
           return Array(8).fill(0).map((_, j) => [j % 2 ? up(r, 12) : r, .5]);
         }) },
-      { type: 'drum', vol: 0.45, notes: Array.from({ length: 16 }, (_, i) => {
+      { type: 'drum', vol: 0.45, rev: true, notes: Array.from({ length: 16 }, (_, i) => {
           const bar = (i % 8 === 7 ? roll : tres).map(n => [...n]);
           if (i % 4 === 0) bar[0][0] = 'kc';
           return bar;
@@ -279,17 +317,17 @@ window.Sound = (() => {
   async function render(name, loops = 1, rate = 22050) {
     const song = SONGS[name], beat = 60 / song.bpm, total = length(song);
     const len = total * beat * loops + 1;
-    const keep = [ctx, master, musicGain, noiseBuf];
+    const keep = [ctx, master, musicGain, noiseBuf, revIn];
     const off = new OfflineAudioContext(1, Math.ceil(len * rate), rate);
     ctx = off; master = off.createGain(); master.gain.value = 0.5; master.connect(off.destination);
-    musicGain = off.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master);
+    musicGain = off.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); revIn = hall(off, musicGain);
     noiseBuf = off.createBuffer(1, rate, rate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     for (let l = 0; l < loops; l++) song.tracks.forEach(tr => {
       let t = 0.02 + l * total * beat;
       for (const [n, b] of tr.notes) { note(tr, n, t, b * beat); t += b * beat; }
     });
-    [ctx, master, musicGain, noiseBuf] = keep;
+    [ctx, master, musicGain, noiseBuf, revIn] = keep;
     const buf = await off.startRendering(), pcm = buf.getChannelData(0);
     const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
     const w = (o, str) => { for (let i = 0; i < str.length; i++) out.setUint8(o + i, str.charCodeAt(i)); };
