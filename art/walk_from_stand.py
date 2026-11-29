@@ -86,9 +86,18 @@ def swing_side(im, dx):
     for x, y in hand: px[x + dx, y] = src[x, y]
     return im
 
+def symmetrize(im, axis2=23):
+    """左半分を反転して右半分に写す（axis2 = 中心線×2。11.5列目なら23）。後ろ姿の左右のずれ・右側の重さを解消"""
+    im = im.copy(); px = im.load()
+    for y in range(S):
+        for x in range(S):
+            if 2 * x > axis2 and 0 <= axis2 - x < S: px[x, y] = px[axis2 - x, y]
+    return im
+
 frames = []
 for c, L, X in ((0, FRONT, FX), (5, BACK, BX)):   # 正面・背中
     st = cell(c)
+    if c == 5 and who == 'hero': st = symmetrize(st, 23)   # 主人公の後ろ姿は体の中心（11.5列目）で左右対称に
     stand = put_legs(st, L['stand'], X)
     a = swing_front(put_legs(st, L['stepA'], X), 'R')               # 左足を上げる＋反対の手を前へ
     b = swing_front(put_legs(st, L['stepA'], X, mirror=True), 'L')  # 右足を上げる＋反対の手を前へ
