@@ -13,13 +13,13 @@ mirror = lambda half: [r + r[::-1] for r in half]
 
 # 正面（左半分7列 → 反転で14列）
 FRONT_TOP = mirror([
-    "...KKKK", "..KRRRR", ".KRLRRR", ".KRRRWW", ".KRRRRR", "KKrrrrr",
-    ".KHHHSS", ".KHSSSS", ".KHSKSS", ".KHSKSS", ".KhsSSS", "...KKSS",
+    "...KKKK", "..KRRRR", ".KRLRRR", ".KRRRWW", ".KRRRRR", ".Krrrrr",
+    "..KHHSS", "..KHSSS", "..KSKSS", "..KSKSS", "...KsSS", "....KKS",
     "..KTTTT", ".KTTtTT", "KTKTTTT", "KSKtTTT", ".KKBBBB", "..KBBBB",
 ])
 BACK_TOP = mirror([
     "...KKKK", "..KRRRR", ".KRLRRR", ".KRRRRR", ".KRRRRR", ".Krrrrr",
-    ".KHHHHH", ".KHHHHH", ".KHHHHH", ".KhHHHH", "..KhHHH", "...KKSS",
+    "..KHHHH", "..KHHHH", "..KHHHH", "..KhHHH", "...KhHH", "....KKS",
     "..KTTTT", ".KTTTTT", "KTKTTTT", "KSKtTTT", ".KKBBBB", "..KBBBB",
 ])
 LEGS_FB = {
