@@ -73,7 +73,8 @@ h1 small{font-size:13px;opacity:.7}
 .btn{position:static;transform:none;width:58px;height:58px;font-size:18px}
 #bBtn{margin:24px 0 0}
 .sys{display:none}
-@media (hover:hover) and (pointer:fine){.ctrl{display:none}}   /* パソコン：キーボードで操作するのでボタンは出さない */   /* パソコン（マウス）ではキーボードで操作するので重ねない */
+@media (hover:hover) and (pointer:fine){.ctrl{display:none}}
+@media not ((hover:hover) and (pointer:fine)){.help{display:none}}   /* キーボードの説明は、タッチ操作の端末（スマホなど）では出さない */   /* パソコン：キーボードで操作するのでボタンは出さない */   /* パソコン（マウス）ではキーボードで操作するので重ねない */
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
 </style>
