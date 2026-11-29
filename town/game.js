@@ -519,7 +519,7 @@ class Town extends Phaser.Scene {
 /* ---------- バトルのシーン（GBA第3世代の画面構成） ---------- */
 const $ = id => document.getElementById(id);
 const hud = {
-  show(on) { $('bhud').hidden = !on; },
+  show(on) { $('bhud').hidden = !on; $('wrap').classList.toggle('battle', on); },   // 戦闘中は下に帯を敷く
   set(el, m, isMe) {
     el.querySelector('.n').textContent = m.name;
     el.querySelector('.lv').textContent = 'Lv' + m.lv;
@@ -552,6 +552,7 @@ class Battle extends Phaser.Scene {
       g.fillStyle(0xa0d880).fillEllipse(cx - 6, cy - 2, w - 40, h - 12);
     };
     plate(180, 58, 100, 24);   // 相手の足場
+    this.add.rectangle(120, 133.5, 240, 53, 0x3a4458).setDepth(50);   // ルビサファと同じく、下は左右いっぱいの帯（フィールドは見せない）。窓はこの中に重ねる
     plate(58, 108, 116, 28);   // 自分の足場（下の窓に隠れすぎないよう少し上に）
     this.trainer = data.trainer || null; this.foeIdx = 0;
     this.lastMove = new Map();   // 戦闘ごとに作り直す：戦闘が終わったらカーソルは最初の技に戻る

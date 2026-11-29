@@ -35,7 +35,12 @@ h1 small{font-size:13px;opacity:.7}
 #muteBtn{font:inherit;font-size:13px;margin-left:8px;background:rgba(255,255,255,.12);color:#eef5e6;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:4px 10px;cursor:pointer;vertical-align:middle;min-height:32px}
 .hud{position:absolute;background:#f8f8e8;border:.2em solid #384050;border-radius:0;box-shadow:inset 0 0 0 .14em #d8d8c0;padding:.25em .65em .4em;color:#383838;font-size:.95em;line-height:1.2;text-shadow:.07em .07em 0 #d0d0c8;
   clip-path:polygon(.3em 0,calc(100% - .3em) 0,100% .3em,100% calc(100% - .3em),calc(100% - .3em) 100%,.3em 100%,0 calc(100% - .3em),0 .3em)}   /* 角を1段欠いたドット絵の枠 */
-#ehud{left:2.5%;top:5%;width:43%}#phud{right:1.5%;top:41%;width:46%}
+#ehud{left:2.5%;top:5%;width:43%}#phud{right:1.5%;top:36%;width:46%}   /* 自分の欄は下の帯との間に余白をとる */
+/* 戦闘中：会話の窓・コマンド窓は、戦闘画面の下に描いた帯（game.js）の中に収める */
+#wrap.battle #dlg{left:1.2%;right:1.2%;bottom:1.8%;height:29.4%}
+#wrap.battle #menu{right:1.2%;bottom:1.8%;min-height:29.4%;height:29.4%}
+#wrap.battle #menu.moves{left:1.2%}
+#wrap.battle #dlg.prompt.info{left:67%}   /* 技の情報の小窓は右側（戦闘中の横いっぱいより優先） */
 .hud .nm{display:flex;justify-content:space-between;gap:.5em;white-space:nowrap}
 .hud .hp{display:flex;align-items:center;gap:.3em;margin-top:.15em}.hud .hp b{color:#f0a020;font-size:.75em;font-weight:400}
 .hud .hp i{flex:1;height:.55em;background:#505868;border-radius:0;padding:.1em;display:block}
