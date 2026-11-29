@@ -55,7 +55,7 @@ const menu = {
   show(items, cols = 1, start = 0, kind = '') {
     this.items = items; this.cols = cols; this.i = Math.min(start, items.length - 1); this.open = true;
     menuEl.hidden = false; menuEl.className = (cols === 2 ? 'two' : 'one') + (kind ? ' ' + kind : '');
-    menuEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    menuEl.style.gridTemplateColumns = `repeat(${cols}, max-content)`;   // 中身の幅で並べ、窓の中央に置く
     this.render();
     return new Promise(r => (this.resolve = r));
   },
