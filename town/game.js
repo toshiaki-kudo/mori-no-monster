@@ -121,18 +121,30 @@ const eff = (mt, dt) => STRONG[mt] === dt ? 2 : STRONG[dt] === mt ? 0.5 : 1;
 const MV = {
   tackle: { name: 'ぶちかまし', type: 'ノーマル', pow: 40, acc: 100 },
   growl: { name: 'いかくのこえ', type: 'ノーマル', pow: 0, acc: 100, eff: 'atkDown' },
+  guard: { name: 'ガードアップ', type: 'ノーマル', pow: 0, acc: 100, eff: 'defUp' },
   ember: { name: 'ひのたま', type: '火', pow: 40, acc: 100 },
   blaze: { name: 'ほむら', type: '火', pow: 65, acc: 85 },
+  splash: { name: 'しぶき', type: '水', pow: 40, acc: 100 },
+  whirl: { name: 'うずまき', type: '水', pow: 65, acc: 85 },
+  leaf: { name: 'このはつぶて', type: '草', pow: 45, acc: 95 },
+  vine: { name: 'ツタしばり', type: '草', pow: 60, acc: 90 },
 };
 // bbox：64×64の画像の中で絵がある範囲（足場の中心に置くため）
 const SP = {
   hinokoro: { name: 'ヒノコロ', type: '火', hp: 39, atk: 54, def: 43, spd: 65, exp: 60,
     learn: [[1, 'tackle'], [1, 'growl'], [5, 'ember'], [8, 'blaze']],
     front: 'hinokoro_front', back: 'hinokoro_back', fbox: [11, 9, 54, 54], bbox: [12, 8, 50, 55] },
+  shizukumo: { name: 'シズクモ', type: '水', hp: 44, atk: 48, def: 55, spd: 50, exp: 60,
+    learn: [[1, 'tackle'], [1, 'growl'], [5, 'splash'], [8, 'whirl']],
+    front: 'shizukumo_front', back: 'shizukumo_back', fbox: [9, 14, 55, 50], bbox: [15, 19, 51, 52] },
+  happaru: { name: 'ハッパル', type: '草', hp: 45, atk: 49, def: 50, spd: 45, exp: 60,
+    learn: [[1, 'tackle'], [1, 'guard'], [5, 'leaf'], [8, 'vine']],
+    front: 'happaru_front', back: 'happaru_back', fbox: [10, 9, 55, 55], bbox: [13, 8, 46, 55] },
 };
+const WILD = ['hinokoro', 'shizukumo', 'happaru'];   // 草むらに出るモンスター（均等）
 function calc(m) { const b = SP[m.id]; m.maxhp = Math.floor(b.hp * m.lv / 25) + m.lv + 12; m.atk = Math.floor(b.atk * m.lv / 25) + 6; m.def = Math.floor(b.def * m.lv / 25) + 6; m.spd = Math.floor(b.spd * m.lv / 25) + 6; }
 function makeMon(id, lv) {
-  const m = { id, name: SP[id].name, lv, exp: 0, stage: { atk: 0 } };
+  const m = { id, name: SP[id].name, lv, exp: 0, stage: { atk: 0, def: 0 } };
   calc(m); m.hp = m.maxhp;
   m.moves = SP[id].learn.filter(l => l[0] <= lv).map(l => l[1]).slice(-4);
   return m;
@@ -141,7 +153,7 @@ const toNext = m => m.lv * 12;
 const mult = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 
 // ゲーム全体の状態（町とバトルで共有）
-const G = { party: [makeMon('hinokoro', 5)], stones: 5, battling: false };
+const G = { party: [], stones: 5, battling: false };
 const ENCOUNTER = location.hash === '#test-battle' ? 1 : 0.12;   // 背の高い草で1歩ごとに出会う確率
 
 /* ---------- 町のシーン ---------- */
@@ -198,7 +210,21 @@ class Town extends Phaser.Scene {
     cam.setRoundPixels(true);
     cam.fadeIn(400, 0, 0, 0);
     document.getElementById('loading').hidden = true;
-    this.time.delayedCall(450, () => this.talk('ミドリバタウンに ついた！ あいぼうは ヒノコロ。\nじゅうじキーで あるける。Bを おしながら はしれる。\nきたの くさむらには やせいの モンスターが いるよ。\nつかれたら じぶんの いえで やすもう。'));
+    this.time.delayedCall(450, () => this.chooseStarter());
+  }
+  async chooseStarter() {   // 最初の相棒を3体から選ぶ
+    G.battling = true;   // 選ぶまで歩けないように
+    await dlg.show('ミドリバタウンに ようこそ！\nたびの あいぼうを 1たい えらんでね。');
+    const ids = ['hinokoro', 'shizukumo', 'happaru'];
+    let k = -1;
+    while (k < 0) {
+      dlg.hold('どの モンスターに する？');
+      k = await menu.show(ids.map(id => `${SP[id].name}（${SP[id].type}）`), 1);
+    }
+    dlg.clear();
+    G.party = [makeMon(ids[k], 5)];
+    G.battling = false;
+    this.talk(`${SP[ids[k]].name}が あいぼうに なった！\nじゅうじキーで あるける。Bを おしながら はしれる。\nきたの くさむらには やせいの モンスターが いるよ。\n火は草に、草は水に、水は火に つよい！`);
   }
   makeWalker(key, tx, ty, dir) {
     const s = this.add.sprite(tx * 16 + 8, ty * 16 + 16, key, 0).setOrigin(0.5, 1);
@@ -297,7 +323,7 @@ class Town extends Phaser.Scene {
     this.time.delayedCall(260, () => cam.flash(140, 255, 255, 255));
     this.time.delayedCall(520, () => cam.fadeOut(260, 0, 0, 0));
     this.time.delayedCall(800, () => {
-      const wild = makeMon('hinokoro', 2 + Math.floor(Math.random() * 3));
+      const wild = makeMon(WILD[Math.floor(Math.random() * WILD.length)], 2 + Math.floor(Math.random() * 3));
       this.scene.pause();
       this.scene.launch('battle', { wild });
     });
@@ -352,8 +378,8 @@ class Battle extends Phaser.Scene {
     };
     plate(180, 58, 100, 24);   // 相手の足場
     plate(58, 108, 116, 28);   // 自分の足場（下の窓に隠れすぎないよう少し上に）
-    this.foe = data.wild; this.foe.stage = { atk: 0 };
-    this.me = G.party.find(m => m.hp > 0); G.party.forEach(m => { m.stage = { atk: 0 }; });
+    this.foe = data.wild; this.foe.stage = { atk: 0, def: 0 };
+    this.me = G.party.find(m => m.hp > 0); G.party.forEach(m => { m.stage = { atk: 0, def: 0 }; });
     // 絵の中身（透明部分を除いた範囲）を足場の中心に合わせて置く
     const place = (key, box, cx, feetY) => this.add.image(Math.round(cx - (box[0] + box[2]) / 2), feetY - box[3], key).setOrigin(0, 0);
     const fs = SP[this.foe.id];
@@ -386,11 +412,15 @@ class Battle extends Phaser.Scene {
     await dlg.show(`${this.who(a)}の ${mv.name}！`);
     if (Math.random() * 100 >= mv.acc) return dlg.show('しかし こうげきは はずれた！');
     if (mv.pow === 0) {
+      if (mv.eff === 'defUp') {
+        if (a.stage.def >= 3) return dlg.show('しかし なにも おこらない！');
+        a.stage.def++; return dlg.show(`${this.who(a)}の ぼうぎょが あがった！`);
+      }
       if (d.stage.atk <= -3) return dlg.show('しかし なにも おこらない！');
       d.stage.atk--; return dlg.show(`${this.who(d)}の こうげきが さがった！`);
     }
     const e = eff(mv.type, SP[d.id].type), stab = mv.type === SP[a.id].type ? 1.5 : 1, crit = Math.random() < 1 / 16;
-    let dmg = Math.floor(((2 * a.lv / 5 + 2) * mv.pow * (a.atk * mult(a.stage.atk)) / d.def / 50 + 2) * e * stab * (.85 + Math.random() * .15) * (crit ? 1.5 : 1));
+    let dmg = Math.floor(((2 * a.lv / 5 + 2) * mv.pow * (a.atk * mult(a.stage.atk)) / (d.def * mult(d.stage.def)) / 50 + 2) * e * stab * (.85 + Math.random() * .15) * (crit ? 1.5 : 1));
     dmg = Math.max(1, dmg);
     await this.hit(d === this.foe ? this.foeS : this.meS);
     d.hp = Math.max(0, d.hp - dmg); this.upd(); await wait(500);
@@ -428,7 +458,7 @@ class Battle extends Phaser.Scene {
         await this.faint(this.meS); await dlg.show(`${this.me.name}は たおれた！`);
         if (!G.party.some(m => m.hp > 0)) { await dlg.show('たたかえる モンスターが いない…'); await dlg.show('めのまえが まっくらに なった！'); return 'lose'; }
         let k; do { k = await this.pickParty('つぎは だれを だす？', false); } while (k < 0 || G.party[k].hp <= 0);
-        this.me = G.party[k]; this.me.stage = { atk: 0 }; this.upd(); await dlg.show(`いけっ！ ${this.me.name}！`); this.putMe();
+        this.me = G.party[k]; this.me.stage = { atk: 0, def: 0 }; this.upd(); await dlg.show(`いけっ！ ${this.me.name}！`); this.putMe();
         return null;
       }
     }
@@ -456,7 +486,7 @@ class Battle extends Phaser.Scene {
     await wait(300);
     if (ok) {
       await dlg.show(`やった！ ${this.foe.name}を つかまえた！`);
-      if (G.party.length < 6) { this.foe.stage = { atk: 0 }; G.party.push(this.foe); await dlg.show(`${this.foe.name}が なかまに くわわった！`); }
+      if (G.party.length < 6) { this.foe.stage = { atk: 0, def: 0 }; G.party.push(this.foe); await dlg.show(`${this.foe.name}が なかまに くわわった！`); }
       else await dlg.show('なかまが いっぱいなので にがしてあげた。');
       return true;
     }
@@ -503,7 +533,7 @@ class Battle extends Phaser.Scene {
         if (G.party[k] === this.me) { await dlg.show('もう たたかっている！'); continue; }
         if (G.party[k].hp <= 0) { await dlg.show('ひんしで たたかえない！'); continue; }
         await dlg.show(`もどれ、${this.me.name}！`);
-        this.me = G.party[k]; this.me.stage = { atk: 0 }; this.upd(); this.putMe();
+        this.me = G.party[k]; this.me.stage = { atk: 0, def: 0 }; this.upd(); this.putMe();
         await dlg.show(`いけっ！ ${this.me.name}！`);
         result = await this.turn(null);
       } else {
