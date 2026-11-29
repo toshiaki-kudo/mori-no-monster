@@ -445,11 +445,11 @@ class Town extends Phaser.Scene {
     G.battling = false; saveGame(this);
   }
   door(ev) {
-    if (ev.text.startsWith('じぶんの いえ')) {   // 自分の家：回復ととらえ石の補充
+    if (ev.text.startsWith('じぶんの いえ')) {   // 自分の家：回復とどんぐりボールの補充
       G.party.forEach(m => { m.hp = m.maxhp; });
       const refill = G.stones < 5; G.stones = 5;
       Sound.play('heal', () => Sound.play('town')); saveGame(this);
-      return this.talk('いえで ひとやすみした。\nモンスターたちが げんきに なった！' + (refill ? '\nとらえ石を 5こに してもらった！' : ''));
+      return this.talk('いえで ひとやすみした。\nモンスターたちが げんきに なった！' + (refill ? '\fどんぐりボールを\n5こ もらった！' : ''));
     }
     this.talk(ev.text);
   }
@@ -674,15 +674,20 @@ class Battle extends Phaser.Scene {
     return canCancel ? k : Math.max(0, k);
   }
   async throwStone() {
-    G.stones--; await dlg.show('とらえ石を なげた！');
-    const gem = this.add.graphics();
-    gem.fillStyle(0x302838).fillPoints([{ x: 0, y: -8 }, { x: 7, y: -2 }, { x: 5, y: 7 }, { x: -5, y: 7 }, { x: -7, y: -2 }], true);
-    gem.fillStyle(0x7c5cd6).fillPoints([{ x: 0, y: -7 }, { x: 6, y: -2 }, { x: 4, y: 6 }, { x: -4, y: 6 }, { x: -6, y: -2 }], true);
-    gem.fillStyle(0xc0b0ff).fillPoints([{ x: 0, y: -7 }, { x: 6, y: -2 }, { x: 0, y: -1 }, { x: -6, y: -2 }], true);
+    G.stones--; await dlg.show('どんぐりボールを なげた！');
+    const gem = this.add.graphics();   // どんぐりボール：茶色の帽子（網目もよう）＋つやのある丸い実＋小さな軸（このゲームのオリジナル）
+    gem.fillStyle(0x3a2414).fillCircle(0, 2, 7);                       // 実の輪郭
+    gem.fillStyle(0xc8864a).fillCircle(0, 2, 6);                       // 実
+    gem.fillStyle(0xe8b878).fillRect(-4, 0, 2, 4).fillRect(-3, -1, 2, 1);   // 実のつや
+    gem.fillStyle(0x3a2414).fillRect(-8, -5, 16, 6).fillRect(-7, -6, 14, 1);   // 帽子の輪郭
+    gem.fillStyle(0x7a4a28).fillRect(-7, -5, 14, 5);                   // 帽子
+    gem.fillStyle(0x5a3418);
+    for (let x = -6; x <= 5; x += 2) gem.fillRect(x, -4 + (x & 2 ? 0 : 2), 1, 1);   // 帽子の網目
+    gem.fillStyle(0x3a2414).fillRect(-1, -9, 2, 3);                   // 軸
     gem.setPosition(40, 100); Sound.sfx('throw');
     await this.tween({ targets: gem, x: 180, y: 40, duration: 420, ease: 'Quad.easeOut' });
     await this.tween({ targets: this.foeS, scale: 0.1, alpha: 0, duration: 200 });
-    await this.tween({ targets: gem, y: 56, duration: 200, ease: 'Bounce.easeOut' });
+    await this.tween({ targets: gem, y: 49, duration: 200, ease: 'Bounce.easeOut' });   // 相手の足場の上に落ちる（自分のステータス欄に隠れない高さ）
     const chance = (1 - 2 / 3 * this.foe.hp / this.foe.maxhp) * .55 + .12, ok = Math.random() < chance;
     const shakes = ok ? 3 : 1 + Math.floor(Math.random() * 2);
     for (let i = 0; i < shakes; i++) { await wait(350); Sound.sfx('shake'); await this.tween({ targets: gem, angle: 18, duration: 90, yoyo: true }); await this.tween({ targets: gem, angle: -18, duration: 90, yoyo: true }); }
@@ -694,7 +699,7 @@ class Battle extends Phaser.Scene {
       return true;
     }
     gem.destroy(); this.foeS.setScale(1); await this.tween({ targets: this.foeS, alpha: 1, duration: 150 });
-    await dlg.show('ああっ！\nとらえ石から でてきてしまった！');
+    await dlg.show('ああっ！ ボールから\nでてきてしまった！');
     return false;
   }
   async run() {
@@ -739,11 +744,11 @@ class Battle extends Phaser.Scene {
         result = await this.turn(this.me.moves[k]);
       } else if (cmd === 1) {
         dlg.hold('なにを\nつかう？');
-        const k = await menu.show([`とらえ石 ×${G.stones}`], 1);
+        const k = await menu.show([`どんぐりボール ×${G.stones}`], 1);
         dlg.clear();
         if (k < 0) continue;
         if (this.trainer) { await dlg.show('ひとの モンスターは とれない！'); continue; }
-        if (G.stones <= 0) { await dlg.show('とらえ石が もう ない！\nいえで もらってこよう。'); continue; }
+        if (G.stones <= 0) { await dlg.show('どんぐりボールが もう ない！\nいえで もらってこよう。'); continue; }
         if (await this.throwStone()) { result = 'caught'; break; }
         result = await this.turn(null);
       } else if (cmd === 2) {
