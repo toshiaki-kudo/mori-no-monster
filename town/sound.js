@@ -137,6 +137,7 @@ window.Sound = (() => {
     'Am7': ['A2', ['A3', 'C4', 'E4', 'G4']], 'Dm7': ['D3', ['D4', 'F4', 'A4', 'C5']],
     'Gm7': ['G2', ['G3', 'Bb3', 'D4', 'F4']], 'D7': ['D3', ['D4', 'F#4', 'A4', 'C5']],
     'F△7': ['F2', ['F3', 'A3', 'C4', 'E4']], 'Bbm': ['Bb2', ['Bb3', 'Db4', 'F4', 'Bb4']],
+    'Dm': ['D3', ['D4', 'F4', 'A4', 'D5']], 'A': ['A2', ['A3', 'C#4', 'E4', 'A4']], 'A7': ['A2', ['A3', 'C#4', 'E4', 'G4']],
     'C#m': ['C#3', ['C#4', 'E4', 'G#4', 'C#5']], 'B': ['B2', ['B3', 'D#4', 'F#4', 'B4']],
     'Db': ['Db3', ['Db4', 'F4', 'Ab4', 'Db5']], 'Eb': ['Eb3', ['Eb4', 'G4', 'Bb4', 'Eb5']],
     'Cm': ['C3', ['C4', 'Eb4', 'G4', 'C5']], 'Ab': ['Ab2', ['Ab3', 'C4', 'Eb4', 'Ab4']],
@@ -268,7 +269,31 @@ window.Sound = (() => {
     return song;
   }
 
+  // トレーナーと目が合ってから戦闘までの曲：ニ短調・150BPM。「ジャン！」と駆け上がりで始まり、短い8小節をくり返す
+  // 「森の番人」らしく少し不思議で弾む感じ。和音は Dm→C→B♭→A と下がる進行、ベースは弾んで刻む
+  const SPOT = ['Dm', 'C', 'Bb', 'A', 'Dm', 'C', 'G', 'A7'];
+  const spotLead = flat([
+    [['D5', .5], ['F5', .5], ['A5', .75], ['G5', .25], ['F5', .5], ['E5', .5], ['D5', 1]],
+    [['E5', .5], ['G5', .5], ['C6', 1], ['Bb5', .5], ['A5', .5], ['G5', 1]],
+    [['F5', .5], ['Bb5', .5], ['D6', .75], ['C6', .25], ['Bb5', .5], ['A5', .5], ['G5', 1]],
+    [['A5', 1.5], ['C#6', .5], ['E6', 1], ['C#6', 1]],
+    [['D6', .5], ['C6', .5], ['A5', .5], ['F5', .5], ['G5', .5], ['A5', .5], ['D5', 1]],
+    [['E5', .5], ['F5', .5], ['G5', .5], ['C6', .5], ['Bb5', .5], ['A5', .5], ['G5', 1]],
+    [['B5', .5], ['D6', .5], ['G6', 1], ['F6', .5], ['E6', .5], ['D6', 1]],
+    [['C#6', .5], ['E6', .5], ['A5', .5], ['G5', .5], ['E5', .5], ['C#5', .5], ['A4', 1]],
+  ]);
+  const spotIntro = [['D6', .5], ['R', .5], ['A5', .25], ['Bb5', .25], ['B5', .25], ['C#6', .25], ['D6', 2]];   // ジャン！→ 半音ずつ駆け上がる
+
   const SONGS = {
+    spotted: { bpm: 150, loop: true, intro: 4, beats: 36, tracks: [
+      { type: 'brass', vol: 0.45, vib: true, gate: 0.85, rev: true, notes: [...spotIntro, ...spotLead] },
+      { type: 'brass', vol: 0.2, gate: 0.85, rev: true, notes: [...sh(spotIntro, -5), ...harmony(spotLead, SPOT)] },
+      ...[1, 2].map(i => ({ type: 'harp', vol: 0.2, rev: true, notes: [['R', 4], ...perHalf(SPOT, ch => Array(4).fill(0).flatMap(() => [['R', .5], [up(ch[1][i], 12), .5]]))] })),   // 裏拍で弾く和音
+      ...[1, 2, 3].map(i => ({ type: 'strings', vol: 0.09, release: 0.2, rev: true, notes: [['R', 4], ...perHalf(SPOT, (ch, b) => [[ch[1][i], b]])] })),
+      { type: 'bass', vol: 0.75, gate: 0.6, rev: true, notes: [['D3', .5], ['R', 3.5], ...perHalf(SPOT, ch => Array(4).fill(0).flatMap(() => [[ch[0], .5], [up(ch[0], 7), .5]]))] },
+      { type: 'drum', vol: 0.35, rev: true, notes: [['kc', .5], ['R', 1.5], ['s', .25], ['s', .25], ['s', .25], ['s', .25], ['t', .5], ['u', .5],
+          ...Array(8).fill(0).flatMap(() => [['k', .5], ['h', .5], ['s', .5], ['h', .5], ['k', .5], ['h', .5], ['s', .5], ['h', .5]])] },
+    ] },
     town: { bpm: 88, loop: true, beats: 64, tracks: [
       { type: 'pulse25', vol: 0.5, notes: townLead, vib: true, decay: 0.75 },
       { type: 'pulse25', vol: 0.14, notes: echo(townLead, .375) },

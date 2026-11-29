@@ -384,7 +384,7 @@ class Town extends Phaser.Scene {
   walk(w, dir) { return new Promise(r => { if (!this.move(w, dir, 260, () => r(true))) r(false); }); }
   async trainerEncounter(fromTalk) {
     const t = this.tsubaki, p = this.p;
-    G.battling = true; input.order.length = 0; Sound.stopMusic();
+    G.battling = true; input.order.length = 0; Sound.play('spotted');   // 目が合った曲（戦闘が始まるとトレーナー戦の曲に変わる）
     if (!fromTalk) {   // 目が合う：「！」が出てから、こちらへ歩いてくる
       const bx = t.s.x, by = Math.max(t.s.y - 26, this.cameras.main.scrollY + 8);   // 画面の上にはみ出さないように
       const bubble = this.add.container(bx, by).setDepth(20000);
