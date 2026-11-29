@@ -465,7 +465,15 @@ class Battle extends Phaser.Scene {
     return false;
   }
   async run() {
-    await this.tween({ targets: this.foeS, x: this.foeHome.x, duration: 600, ease: 'Cubic.easeOut' });
+    // ルビサファ風の登場：影（暗い色）のまま一定の速さで左から入り、定位置で本来の色に戻る
+    this.foeS.setTint(0x282838);
+    await this.tween({ targets: this.foeS, x: this.foeHome.x, duration: 1500, ease: 'Linear' });
+    await wait(150);
+    await new Promise(r => this.tweens.addCounter({ from: 0, to: 1, duration: 350, onUpdate: tw => {
+      const t = tw.getValue(), ch = v => Math.round(v + (255 - v) * t);
+      this.foeS.setTint((ch(0x28) << 16) | (ch(0x28) << 8) | ch(0x38));
+    }, onComplete: r }));
+    this.foeS.clearTint();
     hud.show(true); $('phud').style.visibility = 'hidden'; this.upd();
     await dlg.show(`あっ！ やせいの ${this.foe.name}が とびだしてきた！`);
     await dlg.show(`いけっ！ ${this.me.name}！`);
