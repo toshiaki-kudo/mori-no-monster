@@ -364,7 +364,7 @@ class Town extends Phaser.Scene {
   }
   startBattle() {
     G.battling = true; input.order.length = 0;
-    Sound.sfx('encounter'); Sound.play('battle');
+    Sound.play('battle');   // 出会った合図はバトル曲のイントロが兼ねる（効果音は鳴らさない）
     const cam = this.cameras.main;
     // GBA風：画面が白く2回光ってから暗転
     cam.flash(140, 255, 255, 255);
