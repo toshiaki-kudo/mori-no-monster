@@ -56,6 +56,7 @@ h1 small{font-size:13px;opacity:.7}
 #dlg .next{position:absolute;right:.7em;bottom:.35em;color:#e04848;font-size:.8em;opacity:0}
 #dlg.done .next{opacity:1;animation:bob .6s steps(2) infinite}
 @keyframes bob{50%{transform:translateY(.15em)}}
+#dlg.fadein{animation:dlgfade .25s ease-out}@keyframes dlgfade{from{opacity:0}to{opacity:1}}
 .ctrl{display:contents}
 .pad{position:absolute;left:20.8cqw;top:114cqw;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,8.27cqw);grid-template-rows:repeat(3,8.27cqw)}   /* 十字キー：中心(20.8, 114)、大きさ24.8 */
 .pad button,.btn{font:inherit;border:0;cursor:pointer;touch-action:none}

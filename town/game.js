@@ -556,6 +556,9 @@ class Battle extends Phaser.Scene {
     plate(180, 58, 100, 24);   // 相手の足場
     this.add.rectangle(120, 133.5, 240, 53, 0x3a4458).setDepth(50);   // ルビサファと同じく、下は左右いっぱいの帯（フィールドは見せない）。窓はこの中に重ねる
     plate(58, 108, 116, 28);   // 自分の足場（下の窓に隠れすぎないよう少し上に）
+    // 戦闘が始まった瞬間から、下の帯の中に空のメッセージ窓を出しておく（ルビサファと同じ。相手が入ってくる間も黒くならない）
+    $('wrap').classList.add('battle'); dlgText.textContent = ''; dlgEl.classList.remove('prompt', 'info', 'done'); dlgEl.hidden = false;
+    dlgEl.classList.remove('fadein'); void dlgEl.offsetWidth; dlgEl.classList.add('fadein');   // 画面が明るくなるのに合わせて窓もふわっと出る
     this.trainer = data.trainer || null; this.foeIdx = 0;
     this.lastMove = new Map();   // 戦闘ごとに作り直す：戦闘が終わったらカーソルは最初の技に戻る
     this.foe = this.trainer ? this.trainer.team[0] : data.wild; this.foe.stage = { atk: 0, def: 0 };
