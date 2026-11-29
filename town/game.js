@@ -76,8 +76,8 @@ class Town extends Phaser.Scene {
   preload() {
     this.load.tilemapTiledJSON('town', 'assets/map.json');
     this.load.image('tiles', 'assets/tileset.png');
-    this.load.spritesheet('player', 'assets/player.png', { frameWidth: 16, frameHeight: 24 });
-    this.load.spritesheet('npc', 'assets/npc.png', { frameWidth: 16, frameHeight: 24 });
+    this.load.spritesheet('player', 'assets/player.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.spritesheet('npc', 'assets/npc.png', { frameWidth: 24, frameHeight: 24 });
   }
   create() {
     scene = this;
