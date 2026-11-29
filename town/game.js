@@ -43,7 +43,9 @@ const dlg = {
   advance() {
     if (this.typing) { clearInterval(this.typing); this.typing = null; dlgText.textContent = this.pages[this.page]; dlgEl.classList.add('done'); return; }
     if (++this.page < this.pages.length) return this.type();
-    this.open = false; dlgEl.hidden = true;
+    this.open = false;
+    // 戦闘中は窓を閉じず、直前の文を出したままにする（攻撃の演出の間も文が見える。ルビサファと同じ）。▼だけ消す
+    if (document.getElementById('wrap').classList.contains('battle')) dlgEl.classList.remove('done'); else dlgEl.hidden = true;
     const r = this.resolve; this.resolve = null; r && r();
   },
 };
