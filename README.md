@@ -56,7 +56,7 @@ python3 tools/gen.py assets
 
 制作の経緯や判断の理由は `docs/devlog.md`（制作日誌）にまとめています。
 
-**完成版は v1.7.12**（2026-11-30）。動画制作への引き継ぎは `docs/video_handoff.md` にまとめています。
+**完成版は v1.7.13**（2026-11-30）。動画制作への引き継ぎは `docs/video_handoff.md` にまとめています。
 
 ## 過去の版を遊ぶ
 
