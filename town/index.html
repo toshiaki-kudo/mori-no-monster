@@ -74,13 +74,24 @@ body.zoom .btn{position:fixed;transform:none;z-index:60;opacity:.6;width:max(46p
 body.zoom #aBtn{left:auto;top:auto;right:max(12px,4vmin);bottom:calc(max(12px,4vmin) + max(26px,5vmin))}
 body.zoom #bBtn{left:auto;top:auto;right:calc(max(12px,4vmin) + max(52px,11vmin));bottom:max(12px,4vmin)}
 body.zoom #zoomClose{display:block;position:fixed;top:10px;right:10px;z-index:70;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px;cursor:pointer}
-@media (hover:hover) and (pointer:fine){body.zoom .pad,body.zoom .btn{display:none}}   /* パソコン（マウス）ではキーボードで操作するので重ねない */
+@media (hover:hover) and (pointer:fine){body.zoom .pad,body.zoom .btn{display:none}}
+/* v1.6：外側の本体は表示しない。ゲーム画面だけを大きく（ブラウザの高さに収まる範囲で最大） */
+body:not(.zoom) .console{width:min(100%,calc((100dvh - 112px) * 1.5));aspect-ratio:auto;background:none;border-radius:0;display:flex;flex-direction:column;gap:18px}
+body:not(.zoom) .face{position:static;background:none;padding:0;border-radius:0;height:auto}
+body:not(.zoom) .face #wrap{position:relative;left:auto;right:auto;top:auto;width:100%;border-radius:4px}
+body:not(.zoom) .ctrl{display:flex;justify-content:space-between;align-items:center;padding:0 6px}   /* スマホ：画面の下に十字キーとA・B */
+body:not(.zoom) .pad{position:static;transform:none;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)}
+body:not(.zoom) .ab{display:flex;gap:14px;align-items:flex-end;transform:rotate(-20deg)}
+body:not(.zoom) .btn{position:static;transform:none;width:58px;height:58px;font-size:18px}
+body:not(.zoom) #bBtn{margin-bottom:-16px}
+.sys{display:none}
+@media (hover:hover) and (pointer:fine){body:not(.zoom) .ctrl{display:none}}   /* パソコン：キーボードで操作するのでボタンは出さない */   /* パソコン（マウス）ではキーボードで操作するので重ねない */
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
 </style>
 </head>
 <body>
-<h1>もりのモンスター <small>v1.5 ミドリバタウン</small> <button id="muteBtn" type="button">♪ 音 オン</button> <button id="zoomBtn" class="hbtn" type="button">⛶ 拡大</button></h1>
+<h1>もりのモンスター <small>v1.6 ミドリバタウン</small> <button id="muteBtn" type="button">♪ 音 オン</button> <button id="zoomBtn" class="hbtn" type="button">⛶ 拡大</button></h1>
 <div class="console">
   <div class="face">
   <div id="wrap">
