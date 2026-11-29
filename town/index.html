@@ -22,7 +22,6 @@ h1 small{font-size:13px;opacity:.7}
 /* ゲームボーイカラーの正面の写真から、本体の幅を100として各部品の位置・大きさを測って合わせた（cqw＝本体の幅の1％） */
 .face{position:absolute;left:6.4cqw;right:6.4cqw;top:7.2cqw;height:76.8cqw;background:#22272c;border-radius:2.4cqw 2.4cqw 6cqw 6cqw}   /* 画面の枠：左右6.4、上端7.2〜下端84 */
 .face #wrap{position:absolute;left:7.6cqw;right:7.6cqw;top:11.2cqw;width:auto}
-.face .name{position:absolute;left:0;right:0;top:68cqw;transform:translateY(-50%);margin:0;text-align:center;color:#4c555e;font:700 3.4cqw/1 system-ui,sans-serif;letter-spacing:.18em}   /* 画面の下の黒縁の真ん中。大きさはそのまま、黒縁になじむ控えめな色 */   /* 画面：本物の画面と同じ高さの範囲（中心の高さ約42）に、3:2で幅72 */
 #wrap{position:relative;width:100%;aspect-ratio:3/2;background:#000;border-radius:2px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #screen{position:absolute;inset:0}
 #screen canvas{image-rendering:pixelated;image-rendering:crisp-edges}
@@ -62,9 +61,6 @@ h1 small{font-size:13px;opacity:.7}
 .btn{position:absolute;transform:translate(-50%,-50%);width:12.4cqw;height:12.4cqw;border-radius:50%;background:var(--berry);color:rgba(255,255,255,.85);font-size:3.6cqw}
 #aBtn{left:86cqw;top:110cqw}#bBtn{left:68cqw;top:115.6cqw}   /* A：中心(86, 110)、B：中心(68, 115.6)、直径12.4 */
 .btn:active{background:#a52a40}
-.sys{position:absolute;left:43cqw;right:43cqw;top:141.2cqw;display:flex;justify-content:space-between}   /* SELECT・START：中心(43, 142.8)と(57, 142.8) */
-.sys span{position:relative;width:10cqw;display:flex;flex-direction:column;align-items:center;gap:1.6cqw;margin:0 -5cqw;color:#2a4f31;font-size:2cqw;letter-spacing:.1em}
-.sys span::before{content:"";width:10cqw;height:3.2cqw;border-radius:2cqw;background:#22272c}
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
 </style>
@@ -84,13 +80,11 @@ button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
     <div id="menu" hidden></div>
     <div id="toast" hidden></div>
   </div>
-    <p class="name" aria-hidden="true">GAME GUY</p>
   </div>
   <div class="ctrl">
     <div class="pad"><button data-d="up" aria-label="上">▲</button><button data-d="left" aria-label="左">◀</button><i></i><button data-d="right" aria-label="右">▶</button><button data-d="down" aria-label="下">▼</button></div>
     <div class="ab"><button class="btn" id="bBtn" aria-label="Bボタン（おしながらで はしる）">B</button><button class="btn" id="aBtn" aria-label="Aボタン">A</button></div>
   </div>
-  <div class="sys" aria-hidden="true"><span>SELECT</span><span>START</span></div>
 </div>
 <p class="help">矢印：移動　Z：決定　X：戻る・押しながらで走る</p>
 <script src="lib/phaser.min.js"></script>
