@@ -35,7 +35,7 @@ h1 small{font-size:13px;opacity:.7}
 #muteBtn{font:inherit;font-size:13px;margin-left:8px;background:rgba(255,255,255,.12);color:#eef5e6;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:4px 10px;cursor:pointer;vertical-align:middle;min-height:32px}
 .hud{position:absolute;background:#f8f8e8;border:.2em solid #384050;border-radius:0;box-shadow:inset 0 0 0 .14em #d8d8c0;padding:.25em .65em .4em;color:#383838;font-size:.95em;line-height:1.2;text-shadow:.07em .07em 0 #d0d0c8;
   clip-path:polygon(.3em 0,calc(100% - .3em) 0,100% .3em,100% calc(100% - .3em),calc(100% - .3em) 100%,.3em 100%,0 calc(100% - .3em),0 .3em)}   /* 角を1段欠いたドット絵の枠 */
-#ehud{left:2.5%;top:5%;width:43%}#phud{right:1.5%;top:36%;width:46%}   /* 自分の欄は下の帯との間に余白をとる */
+#ehud{left:2.5%;top:5%;width:43%}#phud{right:1.5%;top:38.8%;width:46%}   /* 下の帯との間を少しだけあける */   /* 自分の欄は下の帯との間に余白をとる */
 /* 戦闘中：会話の窓・コマンド窓は、戦闘画面の下に描いた帯（game.js）の中に収める */
 #wrap.battle #dlg{left:1.2%;right:1.2%;bottom:1.8%;height:29.4%}
 #wrap.battle #menu{right:1.2%;bottom:1.8%;min-height:29.4%;height:29.4%}
@@ -47,7 +47,7 @@ h1 small{font-size:13px;opacity:.7}
 .hud .hp u{display:block;height:100%;width:100%;border-radius:0;background:#58d080;transition:width .5s,background .3s}
 .hud .hpnum{text-align:right;font-size:.85em}.hud .xp{height:.25em;background:#505868;margin-top:.1em}.hud .xp u{display:block;height:100%;width:0;background:#58a0f0;transition:width .5s}
 #menu{position:absolute;right:2%;bottom:3%;width:46%;min-height:30%;background:#f8f8f8;border:.22em solid #586890;border-radius:.55em;box-shadow:inset 0 0 0 .16em #c8d0e8;padding:.5em .6em;display:grid;align-content:center;justify-content:center;gap:.2em .8em;color:#383838;font-size:1em;line-height:1.55;text-shadow:.07em .07em 0 #d0d0c8;z-index:3}   /* 会話の窓と同じ作り。中身は中央 */
-#menu.one{font-size:.95em}
+#menu.one{font-size:.95em;width:auto;padding:.4em .8em .4em .5em}   /* 1列の窓（つづきから・はじめから など）は中身の幅に合わせる */
 #menu.moves{font-size:.95em;left:2%;right:auto;width:64%;gap:.2em .8em}   /* 技の一覧：左の大きな窓 */
 #dlg.prompt.info{left:67%;padding:.6em .7em;font-size:.8em;display:flex;align-items:center;justify-content:center;text-align:center}   /* 右の小さな窓：選んでいる技のタイプといりょく */
 #menu .mi{position:relative;padding-left:1.1em;white-space:nowrap;cursor:pointer}
