@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ミドリバタウン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 携帯ゲーム機の手ざわり、懐かしさ
+   IDEA: 本体ハウジングに収まった240×160の画面
+   PICTURE: ドット絵の町そのもの
+   COLOUR and TYPE: 深緑の筐体、白地に青枠のメッセージ窓、DotGothic16
+   LAYOUT: 画面を上、十字キーとA・Bを下 */
+:root{color-scheme:light dark;--case:light-dark(#2f5d3a,#16281b);--case2:light-dark(#3c7449,#1f3a26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--case);font-family:"DotGothic16","Hiragino Kaku Gothic ProN",system-ui,sans-serif;color:#eef5e6;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 12px 28px;gap:14px}
+h1{font-size:20px;margin:0;font-weight:400;opacity:.9}
+h1 small{font-size:13px;opacity:.7}
+.shell{width:min(100%,760px);background:var(--case2);border-radius:18px 18px 44px 18px;padding:16px;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.35)}
+#wrap{position:relative;width:100%;aspect-ratio:3/2;background:#000;border:4px solid #0d1a10;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#screen{position:absolute;inset:0}
+#screen canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+#loading[hidden]{display:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfe8c8;font-size:1.1em}
+#dlg{position:absolute;left:2%;right:2%;bottom:3%;height:30%;background:#f8f8f8;border:.22em solid #586890;border-radius:.55em;box-shadow:inset 0 0 0 .16em #c8d0e8;padding:.55em .9em;color:#383838;line-height:1.55;font-size:1.15em;text-shadow:.07em .07em 0 #d0d0c8}
+#dlgText{margin:0;white-space:pre-wrap}
+#dlg .next{position:absolute;right:.7em;bottom:.35em;color:#e04848;font-size:.8em;opacity:0}
+#dlg.done .next{opacity:1;animation:bob .6s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(.15em)}}
+.ctrl{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:0 6px}
+.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px)}
+.pad button,.btn{font:inherit;border:0;background:#1a1a1a;color:#aaa;font-size:18px;cursor:pointer;touch-action:none}
+.pad button:active{background:#333}
+.pad [data-d=up]{grid-area:1/2;border-radius:8px 8px 0 0}.pad [data-d=left]{grid-area:2/1;border-radius:8px 0 0 8px}
+.pad [data-d=right]{grid-area:2/3;border-radius:0 8px 8px 0}.pad [data-d=down]{grid-area:3/2;border-radius:0 0 8px 8px}
+.pad i{grid-area:2/2;background:#1a1a1a}
+.ab{display:flex;gap:14px;align-items:flex-end}
+.btn{width:62px;height:62px;border-radius:50%;background:#b8324a;color:#fff;font-size:20px;box-shadow:0 4px 0 #6d1a2a}
+#bBtn{margin-bottom:-18px}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #6d1a2a}
+button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
+.help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
+@media(max-width:420px){.pad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}.btn{width:54px;height:54px}}
+</style>
+</head>
+<body>
+<h1>もりのモンスター <small>v0.2 ミドリバタウン</small></h1>
+<div class="shell">
+  <div id="wrap">
+    <div id="screen"></div>
+    <div id="loading">よみこみちゅう…</div>
+    <div id="dlg" hidden><p id="dlgText"></p><span class="next">▼</span></div>
+  </div>
+  <div class="ctrl">
+    <div class="pad"><button data-d="up" aria-label="上">▲</button><button data-d="left" aria-label="左">◀</button><i></i><button data-d="right" aria-label="右">▶</button><button data-d="down" aria-label="下">▼</button></div>
+    <div class="ab"><button class="btn" id="bBtn" aria-label="Bボタン（おしながらで はしる）">B</button><button class="btn" id="aBtn" aria-label="Aボタン">A</button></div>
+  </div>
+</div>
+<p class="help">矢印キー／WASD で歩く・X か Shift を押しながらで走る・Z / Enter / スペースで しらべる・話す<br>まだ町だけの版です。バトルは次の段階でこの土台に移します。</p>
+<script src="lib/phaser.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
