@@ -48,25 +48,24 @@ h1 small{font-size:13px;opacity:.7}
 #dlg .next{position:absolute;right:.7em;bottom:.35em;color:#e04848;font-size:.8em;opacity:0}
 #dlg.done .next{opacity:1;animation:bob .6s steps(2) infinite}
 @keyframes bob{50%{transform:translateY(.15em)}}
-.ctrl{position:absolute;left:8cqw;right:8cqw;top:78cqw;height:34cqw;display:flex;justify-content:space-between;align-items:center}   /* 十字キーとA・Bを同じ段で上下の中心をそろえる */
-.pad{display:grid;grid-template-columns:repeat(3,10.5cqw);grid-template-rows:repeat(3,10.5cqw)}
+.ctrl{position:absolute;left:11cqw;right:10cqw;top:78cqw;height:34cqw;display:flex;justify-content:space-between;align-items:center}   /* 十字キーとA・Bを同じ段で上下の中心をそろえる */
+.pad{display:grid;grid-template-columns:repeat(3,8.5cqw);grid-template-rows:repeat(3,8.5cqw)}
 .pad button,.btn{font:inherit;border:0;cursor:pointer;touch-action:none}
 .pad button{background:#22272c;color:#4a525b;font-size:3cqw}
 .pad button:active{background:#363c43}
 .pad [data-d=up]{grid-area:1/2;border-radius:1.4cqw 1.4cqw 0 0}.pad [data-d=left]{grid-area:2/1;border-radius:1.4cqw 0 0 1.4cqw}
 .pad [data-d=right]{grid-area:2/3;border-radius:0 1.4cqw 1.4cqw 0}.pad [data-d=down]{grid-area:3/2;border-radius:0 0 1.4cqw 1.4cqw}
 .pad i{grid-area:2/2;background:#22272c}
-.ab{display:flex;gap:4.5cqw;align-items:flex-end;transform:rotate(-18deg)}
-.btn{width:14cqw;height:14cqw;border-radius:50%;background:var(--berry);color:rgba(255,255,255,.85);font-size:4.5cqw}
+.ab{display:flex;gap:3.6cqw;align-items:flex-end;transform:rotate(-18deg)}
+.btn{width:11.5cqw;height:11.5cqw;border-radius:50%;background:var(--berry);color:rgba(255,255,255,.85);font-size:3.8cqw}
 .btn span{display:inline-block;transform:rotate(18deg)}
-#bBtn{margin-bottom:-4cqw}
+#bBtn{margin-bottom:-3.4cqw}
 .btn:active{background:#a52a40}
-.sys{position:absolute;left:0;right:0;top:118cqw;display:flex;justify-content:center;gap:9cqw}
-.sys span{display:flex;flex-direction:column;align-items:center;gap:1.6cqw;color:#2a4f31;font-size:2.4cqw;letter-spacing:.1em}
-.sys span::before{content:"";width:11cqw;height:2.6cqw;border-radius:2cqw;background:#22272c}
+.sys{position:absolute;left:0;right:0;top:118cqw;display:flex;justify-content:center;gap:7cqw}
+.sys span{display:flex;flex-direction:column;align-items:center;gap:1.6cqw;color:#2a4f31;font-size:2cqw;letter-spacing:.1em}
+.sys span::before{content:"";width:9cqw;height:2.2cqw;border-radius:2cqw;background:#22272c}
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
-@media(max-width:420px){.pad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}.btn{width:54px;height:54px}}
 </style>
 </head>
 <body>
