@@ -552,6 +552,7 @@ class Battle extends Phaser.Scene {
     plate(180, 58, 100, 24);   // 相手の足場
     plate(58, 108, 116, 28);   // 自分の足場（下の窓に隠れすぎないよう少し上に）
     this.trainer = data.trainer || null; this.foeIdx = 0;
+    this.lastMove = new Map();   // 戦闘ごとに作り直す：戦闘が終わったらカーソルは最初の技に戻る
     this.foe = this.trainer ? this.trainer.team[0] : data.wild; this.foe.stage = { atk: 0, def: 0 };
     this.me = G.party.find(m => m.hp > 0); G.party.forEach(m => { m.stage = { atk: 0, def: 0 }; });
     // 絵の中身（透明部分を除いた範囲）を足場の中心に合わせて置く
@@ -727,9 +728,10 @@ class Battle extends Phaser.Scene {
       if (cmd < 0) { cmd = 0; continue; }
       if (cmd === 0) {
         dlg.hold('どの わざを\nつかう？');
-        const k = await menu.show(this.me.moves.map(id => MV[id].name), 2, 0, 'moves');
+        const k = await menu.show(this.me.moves.map(id => MV[id].name), 2, Math.max(0, this.me.moves.indexOf(this.lastMove.get(this.me))), 'moves');   // この戦闘の中で前に選んだ技にカーソル（モンスターごと）
         dlg.clear();
         if (k < 0) continue;
+        this.lastMove.set(this.me, this.me.moves[k]);
         result = await this.turn(this.me.moves[k]);
       } else if (cmd === 1) {
         dlg.hold('なにを\nつかう？');
