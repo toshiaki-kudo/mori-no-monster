@@ -53,12 +53,21 @@ def denoise(im):
     return im
 
 # 下=行0, 上=行1, 右=行2（左は右の反転）
-stand = [cell(walk, 0, 0), cell(walk, 0, 1), flip(cell(walk, 0, 2))]  # 歩きの1コマ目を立ちに使う（大きさをそろえる）
+stand = [cell(rot, 0, 0), cell(rot, 1, 0), flip(cell(rot, 3, 0))]  # 立ちは向き画像（止まっている姿）を使う
 walks = [(cell(walk, 1, 0), cell(walk, 3, 0)), (cell(walk, 1, 1), cell(walk, 3, 1)),
          (flip(cell(walk, 1, 2)), flip(cell(walk, 3, 2)))]
 frames = []
 for s, (a, b) in zip(stand, walks): frames += [s, a, b]
 frames = [denoise(key_bg(f)) for f in frames]
+
+def align_feet(im, base=22):
+    """足元（絵のいちばん下の行）を全コマ同じ高さにそろえる。立ち⇔歩きで足元が上下しないように"""
+    box = im.getbbox()
+    if not box: return im
+    out = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    out.alpha_composite(im, (0, base - (box[3] - 1)))
+    return out
+frames = [align_feet(f) for f in frames]
 
 sheet = Image.new('RGBA', (S * len(frames), S), (0, 0, 0, 0))
 for i, f in enumerate(frames): sheet.alpha_composite(f, (i * S, 0))
