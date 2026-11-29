@@ -40,7 +40,10 @@ h1 small{font-size:13px;opacity:.7}
 #wrap.battle #dlg{left:1.2%;right:1.2%;bottom:1.8%;height:29.4%}
 #wrap.battle #menu{right:1.2%;bottom:1.8%;min-height:29.4%;height:29.4%}
 #wrap.battle #menu.moves{left:1.2%}
-#wrap.battle #dlg.prompt.info{left:67%}   /* 技の情報の小窓は右側（戦闘中の横いっぱいより優先） */
+#wrap.battle #dlg.prompt.info{left:64%}   /* 技の情報の小窓は右側（戦闘中の横いっぱいより優先） */
+/* 戦闘中の窓は、左右とも文字の大きさをそろえる（会話・コマンド・技・技の情報・仲間選び） */
+#wrap.battle #dlg,#wrap.battle #dlg.prompt.info,#wrap.battle #menu,#wrap.battle #menu.one,#wrap.battle #menu.moves{font-size:.95em}
+#wrap.battle #menu.moves{width:62%}
 .hud .nm{display:flex;justify-content:space-between;gap:.5em;white-space:nowrap}
 .hud .hp{display:flex;align-items:center;gap:.3em;margin-top:.15em}.hud .hp b{color:#f0a020;font-size:.75em;font-weight:400}
 .hud .hp i{flex:1;height:.55em;background:#505868;border-radius:0;padding:.1em;display:block}
