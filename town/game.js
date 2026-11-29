@@ -685,7 +685,11 @@ class Battle extends Phaser.Scene {
     for (let x = -6; x <= 5; x += 2) gem.fillRect(x, -4 + (x & 2 ? 0 : 2), 1, 1);   // 帽子の網目
     gem.fillStyle(0x3a2414).fillRect(-1, -9, 2, 3);                   // 軸
     gem.setPosition(40, 100); Sound.sfx('throw');
-    await this.tween({ targets: gem, x: 180, y: 40, duration: 420, ease: 'Quad.easeOut' });
+    await new Promise(r => this.tweens.addCounter({ from: 0, to: 1, duration: 650, onUpdate: tw => {   // 山なりに飛ぶ（横は一定の速さ、高さは放物線）。くるくる回る
+      const t = tw.getValue();
+      gem.setPosition(40 + 140 * t, 100 - 60 * t - 55 * Math.sin(Math.PI * t)); gem.angle = 540 * t;
+    }, onComplete: r }));
+    gem.angle = 0;
     await this.tween({ targets: this.foeS, scale: 0.1, alpha: 0, duration: 200 });
     await this.tween({ targets: gem, y: 49, duration: 200, ease: 'Bounce.easeOut' });   // 相手の足場の上に落ちる（自分のステータス欄に隠れない高さ）
     const chance = (1 - 2 / 3 * this.foe.hp / this.foe.maxhp) * .55 + .12, ok = Math.random() < chance;
