@@ -74,7 +74,12 @@ h1 small{font-size:13px;opacity:.7}
 #bBtn{margin:24px 0 0}
 .sys{display:none}
 @media (hover:hover) and (pointer:fine){.ctrl{display:none}}
-@media not ((hover:hover) and (pointer:fine)){.help{display:none}body{gap:40px}}   /* スマホ：タイトル↔画面も、画面↔ボタンと同じ40px */   /* キーボードの説明は、タッチ操作の端末（スマホなど）では出さない */   /* パソコン：キーボードで操作するのでボタンは出さない */   /* パソコン（マウス）ではキーボードで操作するので重ねない */
+@media not ((hover:hover) and (pointer:fine)){.help{display:none}body{gap:40px}}
+h1{display:flex;align-items:center;gap:8px;white-space:nowrap}   /* タイトル・版・音ボタンを折り返さず1行に */
+h1 small{margin-left:-2px}
+h1 #muteBtn{margin-left:4px}
+@media (max-width:480px){h1{font-size:17px;gap:6px}h1 small{font-size:11px}h1 #muteBtn{font-size:12px;padding:3px 8px;min-height:28px}}
+@media (max-width:340px){h1{font-size:15px}h1 small{display:none}}   /* とても狭い画面では版の表示を隠す */   /* スマホ：タイトル↔画面も、画面↔ボタンと同じ40px */   /* キーボードの説明は、タッチ操作の端末（スマホなど）では出さない */   /* パソコン：キーボードで操作するのでボタンは出さない */   /* パソコン（マウス）ではキーボードで操作するので重ねない */
 .ctrl,.ctrl *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}   /* 長押しで文字選択・メニューが出ないように */
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
