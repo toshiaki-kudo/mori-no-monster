@@ -71,9 +71,10 @@ const menu = {
     if (dir === 'right' && i % c < c - 1 && i + 1 < n) i++;
     if (dir === 'up' && i - c >= 0) i -= c;
     if (dir === 'down' && i + c < n) i += c;
+    if (i !== this.i) Sound.sfx('cursor');
     this.i = i; this.render();
   },
-  confirm() { this.close(this.i); },
+  confirm() { Sound.sfx('select'); this.close(this.i); },
   cancel() { this.close(-1); },
   close(v) { this.open = false; menuEl.hidden = true; const r = this.resolve; this.resolve = null; r && r(v); },
 };
@@ -81,7 +82,7 @@ const menu = {
 let scene = null;
 function pressA() {
   if (menu.open) return menu.confirm();
-  if (dlg.open) return dlg.advance();
+  if (dlg.open) { if (!dlg.typing) Sound.sfx('text'); return dlg.advance(); }
   if (scene && !G.battling) scene.interact();
 }
 function pressB() {
@@ -154,6 +155,33 @@ const mult = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 
 // ゲーム全体の状態（町とバトルで共有）
 const G = { party: [], stones: 5, battling: false };
+/* ---------- セーブ（このブラウザの中に保存） ---------- */
+const SAVE_KEY = 'morimon_save_v1';
+function saveGame(town, quiet) {
+  try {
+    if (!G.party.length) return;
+    const p = town.p;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, t: Date.now(), stones: G.stones,
+      party: G.party.map(m => ({ id: m.id, lv: m.lv, exp: m.exp, hp: m.hp, moves: m.moves })),
+      pos: { x: p.tx, y: p.ty, dir: p.dir } }));
+    if (!quiet) toast('きろく しました');
+  } catch (e) { /* 保存できない環境では何もしない */ }
+}
+function loadGame() {
+  try { const sv = JSON.parse(localStorage.getItem(SAVE_KEY)); return sv && Array.isArray(sv.party) && sv.party.some(m => SP[m.id]) ? sv : null; }
+  catch (e) { return null; }
+}
+function restoreMon(o) {
+  if (!SP[o.id]) return null;
+  const m = makeMon(o.id, Math.max(1, Math.min(100, o.lv | 0)));
+  m.exp = o.exp | 0; m.hp = Math.max(0, Math.min(o.hp | 0, m.maxhp));
+  if (Array.isArray(o.moves) && o.moves.length && o.moves.every(id => MV[id])) m.moves = o.moves.slice(0, 4);
+  return m;
+}
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function toast(text) { toastEl.textContent = text; toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, 1400); }
+
 const ENCOUNTER = location.hash === '#test-battle' ? 1 : 0.12;   // 背の高い草で1歩ごとに出会う確率
 
 /* ---------- 町のシーン ---------- */
@@ -199,7 +227,7 @@ class Town extends Phaser.Scene {
       else if (o.name === 'npc') { npcAt = { x: tx, y: ty }; npcText = prop(o, 'text') || ''; }
       else this.events_[tx + ',' + ty] = { kind: o.name, text: prop(o, 'text') || '' };
     }
-    this.spawn = spawn;
+    this.spawn = spawn; this.steps = 0;
     this.walkers = [];
     this.p = this.makeWalker('player', spawn.x, spawn.y, 'down');
     if (npcAt) { this.npc = this.makeWalker('npc', npcAt.x, npcAt.y, 'left'); this.npc.text = npcText; this.wander(); }
@@ -210,7 +238,24 @@ class Town extends Phaser.Scene {
     cam.setRoundPixels(true);
     cam.fadeIn(400, 0, 0, 0);
     document.getElementById('loading').hidden = true;
-    this.time.delayedCall(450, () => this.chooseStarter());
+    this.time.delayedCall(450, () => this.startFlow());
+  }
+  async startFlow() {   // セーブがあれば「つづきから／はじめから」を選ぶ
+    const sv = loadGame();
+    if (sv) {
+      G.battling = true;
+      let k = -1;
+      while (k < 0) { dlg.hold('きろくが のこっています。'); k = await menu.show(['つづきから', 'はじめから'], 1); }
+      dlg.clear(); G.battling = false;
+      if (k === 0) {
+        G.party = sv.party.map(restoreMon).filter(Boolean); G.stones = sv.stones ?? 5;
+        const p = this.p;
+        if (sv.pos && !this.blocked(sv.pos.x, sv.pos.y, p)) { p.tx = sv.pos.x; p.ty = sv.pos.y; p.dir = sv.pos.dir || 'down'; p.s.setPosition(p.tx * 16 + 8, p.ty * 16 + 16); this.pose(p, 'stand'); }
+        Sound.play('town');
+        return this.talk(`おかえり！ ${G.party[0].name}たちが まってたよ。`);
+      }
+    }
+    this.chooseStarter();
   }
   async chooseStarter() {   // 最初の相棒を3体から選ぶ
     G.battling = true;   // 選ぶまで歩けないように
@@ -222,8 +267,8 @@ class Town extends Phaser.Scene {
       k = await menu.show(ids.map(id => `${SP[id].name}（${SP[id].type}）`), 1);
     }
     dlg.clear();
-    G.party = [makeMon(ids[k], 5)];
-    G.battling = false;
+    G.party = [makeMon(ids[k], 5)]; G.stones = 5;
+    G.battling = false; saveGame(this); Sound.play('town');
     this.talk(`${SP[ids[k]].name}が あいぼうに なった！\nじゅうじキーで あるける。Bを おしながら はしれる。\nきたの くさむらには やせいの モンスターが いるよ。\n火は草に、草は水に、水は火に つよい！`);
   }
   makeWalker(key, tx, ty, dir) {
@@ -267,6 +312,7 @@ class Town extends Phaser.Scene {
     if (d !== p.dir && !p.flow) { p.dir = d; this.pose(p, 'stand'); p.turnAt = now; return; }
     if (now - (p.turnAt || 0) < 90) return;
     const ok = this.move(p, d, input.run ? 120 : 230, () => {
+      if (++this.steps % 30 === 0) saveGame(this, true);
       // 背の高い草（上の層に草の先があるマス）に入ったら、一定の確率でモンスターが出る
       if (this.above.getTileAt(p.tx, p.ty) && Math.random() < ENCOUNTER) { p.flow = false; this.pose(p, 'stand'); this.startBattle(); return; }
       p.flow = true; this.tryPlayer();
@@ -276,7 +322,7 @@ class Town extends Phaser.Scene {
     const ev = this.events_[(p.tx + D[d][0]) + ',' + (p.ty + D[d][1])];
     if (ev && ev.kind === 'door') { this.lockDir = d; this.pose(p, 'stand'); this.door(ev); return; }
     if (now - (p.bumpAt || 0) > 320) {
-      p.bumpAt = now; p.step++; this.pose(p, 'walk');
+      p.bumpAt = now; p.step++; this.pose(p, 'walk'); Sound.sfx('bump');
       this.time.delayedCall(160, () => { if (!p.moving) this.pose(p, 'stand'); });
     }
   }
@@ -284,6 +330,7 @@ class Town extends Phaser.Scene {
     if (ev.text.startsWith('じぶんの いえ')) {   // 自分の家：回復ととらえ石の補充
       G.party.forEach(m => { m.hp = m.maxhp; });
       const refill = G.stones < 5; G.stones = 5;
+      Sound.play('heal', () => Sound.play('town')); saveGame(this);
       return this.talk('いえで ひとやすみした。\nモンスターたちが げんきに なった！' + (refill ? '\nとらえ石を 5こに してもらった！' : ''));
     }
     this.talk(ev.text);
@@ -317,6 +364,7 @@ class Town extends Phaser.Scene {
   }
   startBattle() {
     G.battling = true; input.order.length = 0;
+    Sound.sfx('encounter'); Sound.play('battle');
     const cam = this.cameras.main;
     // GBA風：画面が白く2回光ってから暗転
     cam.flash(140, 255, 255, 255);
@@ -336,7 +384,7 @@ class Town extends Phaser.Scene {
       p.s.setPosition(p.tx * 16 + 8, p.ty * 16 + 16); this.pose(p, 'stand');
     }
     cam.fadeIn(300, 0, 0, 0);
-    G.battling = false;
+    G.battling = false; Sound.play('town'); saveGame(this);
     if (result === 'lose') this.time.delayedCall(350, () => this.talk('……きがつくと いえの まえに いた。\nモンスターたちは げんきに なっている。'));
   }
   update() { if (!this.p.moving) this.tryPlayer(); }
@@ -414,14 +462,15 @@ class Battle extends Phaser.Scene {
     if (mv.pow === 0) {
       if (mv.eff === 'defUp') {
         if (a.stage.def >= 3) return dlg.show('しかし なにも おこらない！');
-        a.stage.def++; return dlg.show(`${this.who(a)}の ぼうぎょが あがった！`);
+        a.stage.def++; Sound.sfx('stat'); return dlg.show(`${this.who(a)}の ぼうぎょが あがった！`);
       }
       if (d.stage.atk <= -3) return dlg.show('しかし なにも おこらない！');
-      d.stage.atk--; return dlg.show(`${this.who(d)}の こうげきが さがった！`);
+      d.stage.atk--; Sound.sfx('statdown'); return dlg.show(`${this.who(d)}の こうげきが さがった！`);
     }
     const e = eff(mv.type, SP[d.id].type), stab = mv.type === SP[a.id].type ? 1.5 : 1, crit = Math.random() < 1 / 16;
     let dmg = Math.floor(((2 * a.lv / 5 + 2) * mv.pow * (a.atk * mult(a.stage.atk)) / (d.def * mult(d.stage.def)) / 50 + 2) * e * stab * (.85 + Math.random() * .15) * (crit ? 1.5 : 1));
     dmg = Math.max(1, dmg);
+    Sound.sfx(e > 1 ? 'super' : e < 1 ? 'weak' : 'hit');
     await this.hit(d === this.foe ? this.foeS : this.meS);
     d.hp = Math.max(0, d.hp - dmg); this.upd(); await wait(500);
     if (crit) await dlg.show('きゅうしょに あたった！');
@@ -436,20 +485,20 @@ class Battle extends Phaser.Scene {
     m.exp += g; this.upd(); await wait(300);
     while (m.exp >= toNext(m)) {
       m.exp -= toNext(m); const old = m.maxhp; m.lv++; calc(m); m.hp += m.maxhp - old; this.upd();
-      await dlg.show(`${m.name}は レベル${m.lv}に あがった！`);
+      Sound.sfx('levelup'); await dlg.show(`${m.name}は レベル${m.lv}に あがった！`);
       const nl = SP[m.id].learn.find(l => l[0] === m.lv);
       if (nl && !m.moves.includes(nl[1])) { if (m.moves.length >= 4) m.moves.shift(); m.moves.push(nl[1]); await dlg.show(`${m.name}は ${MV[nl[1]].name}を おぼえた！`); }
     }
     this.upd();
   }
-  async faint(sprite) { await this.tween({ targets: sprite, y: sprite.y + 24, alpha: 0, duration: 350 }); }
+  async faint(sprite) { Sound.sfx('faint'); await this.tween({ targets: sprite, y: sprite.y + 24, alpha: 0, duration: 350 }); }
   async turn(myMove) {   // myMove が null のときは相手だけが動く
     const fm = this.foeMove();
     const order = !myMove ? ['foe'] : (this.me.spd > this.foe.spd || (this.me.spd === this.foe.spd && Math.random() < .5)) ? ['me', 'foe'] : ['foe', 'me'];
     for (const w of order) {
       if (w === 'me') await this.doMove(this.me, this.foe, myMove); else await this.doMove(this.foe, this.me, fm);
       if (this.foe.hp <= 0) {
-        await this.faint(this.foeS); await dlg.show(`${this.who(this.foe)}は たおれた！`);
+        await this.faint(this.foeS); Sound.play('win'); await dlg.show(`${this.who(this.foe)}は たおれた！`);
         const g = Math.floor(SP[this.foe.id].exp * this.foe.lv / 7);
         await dlg.show(`${this.me.name}は ${g} けいけんちを もらった！`); await this.gainExp(this.me, g);
         return 'win';
@@ -476,16 +525,16 @@ class Battle extends Phaser.Scene {
     gem.fillStyle(0x302838).fillPoints([{ x: 0, y: -8 }, { x: 7, y: -2 }, { x: 5, y: 7 }, { x: -5, y: 7 }, { x: -7, y: -2 }], true);
     gem.fillStyle(0x7c5cd6).fillPoints([{ x: 0, y: -7 }, { x: 6, y: -2 }, { x: 4, y: 6 }, { x: -4, y: 6 }, { x: -6, y: -2 }], true);
     gem.fillStyle(0xc0b0ff).fillPoints([{ x: 0, y: -7 }, { x: 6, y: -2 }, { x: 0, y: -1 }, { x: -6, y: -2 }], true);
-    gem.setPosition(40, 100);
+    gem.setPosition(40, 100); Sound.sfx('throw');
     await this.tween({ targets: gem, x: 180, y: 40, duration: 420, ease: 'Quad.easeOut' });
     await this.tween({ targets: this.foeS, scale: 0.1, alpha: 0, duration: 200 });
     await this.tween({ targets: gem, y: 56, duration: 200, ease: 'Bounce.easeOut' });
     const chance = (1 - 2 / 3 * this.foe.hp / this.foe.maxhp) * .55 + .12, ok = Math.random() < chance;
     const shakes = ok ? 3 : 1 + Math.floor(Math.random() * 2);
-    for (let i = 0; i < shakes; i++) { await wait(350); await this.tween({ targets: gem, angle: 18, duration: 90, yoyo: true }); await this.tween({ targets: gem, angle: -18, duration: 90, yoyo: true }); }
+    for (let i = 0; i < shakes; i++) { await wait(350); Sound.sfx('shake'); await this.tween({ targets: gem, angle: 18, duration: 90, yoyo: true }); await this.tween({ targets: gem, angle: -18, duration: 90, yoyo: true }); }
     await wait(300);
     if (ok) {
-      await dlg.show(`やった！ ${this.foe.name}を つかまえた！`);
+      Sound.play('win'); await dlg.show(`やった！ ${this.foe.name}を つかまえた！`);
       if (G.party.length < 6) { this.foe.stage = { atk: 0, def: 0 }; G.party.push(this.foe); await dlg.show(`${this.foe.name}が なかまに くわわった！`); }
       else await dlg.show('なかまが いっぱいなので にがしてあげた。');
       return true;
@@ -538,7 +587,7 @@ class Battle extends Phaser.Scene {
         result = await this.turn(null);
       } else {
         dlg.clear();
-        if (Math.random() < .5 + .5 * this.me.spd / (this.me.spd + this.foe.spd)) { await dlg.show('うまく にげきれた！'); result = 'run'; break; }
+        if (Math.random() < .5 + .5 * this.me.spd / (this.me.spd + this.foe.spd)) { Sound.sfx('run'); await dlg.show('うまく にげきれた！'); result = 'run'; break; }
         await dlg.show('にげられなかった！');
         result = await this.turn(null);
       }
@@ -558,6 +607,11 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [Town, Battle],
 });
+
+const muteBtn = document.getElementById('muteBtn');
+const showMute = () => { muteBtn.textContent = Sound.muted ? '♪ 音 オフ' : '♪ 音 オン'; };
+muteBtn.addEventListener('click', () => { Sound.init(); Sound.setMuted(!Sound.muted); showMute(); muteBtn.blur(); });
+showMute();
 
 const wrap = document.getElementById('wrap');
 new ResizeObserver(() => { wrap.style.fontSize = (wrap.clientWidth * 0.04) + 'px'; }).observe(wrap);
