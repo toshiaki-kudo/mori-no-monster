@@ -17,13 +17,17 @@ def plate(x0, y0, x1, y1):
     d.ellipse([x0, y0, x1, y1], fill=(120, 184, 96))
     d.ellipse([x0 + 4, y0 + 2, x1 - 4, y1 - 3], fill=(144, 208, 112))
     d.ellipse([x0 + 16, y0 + 4, x1 - 24, y1 - 8], fill=(160, 216, 128))
-plate(130, 60, 230, 84)
+plate(130, 46, 230, 70)
 plate(0, 100, 116, 128)
 
 front = Image.open('hinokoro3b.png').convert('RGBA')
 back = Image.open('hinokoro3b_back.png').convert('RGBA')
-im.alpha_composite(front, (148, 12))
-im.alpha_composite(back, (26, 56))   # 下は窓で隠れる（GBA版の作法）
+def place_on(sprite, cx, feet_y):
+    """絵の実際の中身（透明部分を除いた範囲）を、足場の中心に合わせて置く"""
+    l, t, r, b = sprite.getbbox()
+    im.alpha_composite(sprite, (cx - (l + r) // 2, feet_y - b))
+place_on(front, 180, 62)    # 相手の足場 (130,46)-(230,70) の中心（自分のHP窓にかからない高さ）
+place_on(back, 58, 122)     # 自分の足場 (0,100)-(116,128) の中心。足元は窓で少し隠れる（GBA版の作法）
 
 def box(x0, y0, x1, y1):
     d.rounded_rectangle([x0, y0, x1, y1], radius=5, fill=(56, 64, 80))
