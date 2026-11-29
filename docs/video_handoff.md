@@ -9,7 +9,7 @@
 
 - **何を作ったか**：AIと一緒に作った、ポケモン ルビー・サファイア（GBA）風のモンスター収集RPG「もりのモンスター」
 - **作った人**：俊晃さん（プロダクトデザイナー。ゲーム制作やドット絵のノウハウはなし）＋ Claude
-- **完成版**：v1.7.11（2026-11-30）
+- **完成版**：v1.7.12（2026-11-30）
 - **リポジトリ**：https://github.com/toshiaki-kudo/mori-no-monster
 - **遊べるページ**：claude.ai のアーティファクト「ミドリバタウン」（https://claude.ai/artifact/M7Z6yy6a9hDQfbu3kAMcgN 、俊晃さんのアカウントで非公開。共有は俊晃さんが設定）
 - **手元で遊ぶ**：`cd town && python3 -m http.server 8000` → http://localhost:8000
