@@ -11,16 +11,16 @@
    IDEA: 縦長の携帯ゲーム機（このゲームのオリジナルの本体）に収まった240×160の画面。飾りのない平らな色だけ
    PICTURE: ドット絵の町そのもの
    COLOUR and TYPE: 若葉色の本体、黒の画面枠、椿の赤のA・B（すべて単色）、DotGothic16
-   LAYOUT: パソコンもスマホも同じ縦型（縦横 90:148）。画面の太い枠が上、十字キーとA・Bが中ほど、SELECT・STARTが下 */
+   LAYOUT: パソコンもスマホも同じ縦型（縦横 100:145、ゲームボーイカラーの比率と配置を参考に。下の角は左右とも丸い）。画面の太い枠が上、十字キーとA・Bが中ほど、SELECT・STARTが下 */
 :root{color-scheme:light dark;--case:light-dark(#24402c,#101c14);--body2:#4f9a5c;--berry:#c8384f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--case);font-family:"DotGothic16","Hiragino Kaku Gothic ProN",system-ui,sans-serif;color:#eef5e6;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 12px 28px;gap:14px}
 h1{font-size:20px;margin:0;font-weight:400;opacity:.9}
 h1 small{font-size:13px;opacity:.7}
-.console{container-type:inline-size;position:relative;width:min(100%,420px);aspect-ratio:90/148;background:var(--body2);border-radius:3cqw 3cqw 20cqw 3cqw}
+.console{container-type:inline-size;position:relative;width:min(100%,420px);aspect-ratio:100/145;background:var(--body2);border-radius:4cqw 4cqw 14cqw 14cqw}
 /* すべて本体の幅（cqw）に対する割合で置く：パソコンでもスマホでも同じ形 */
-.face{position:absolute;left:7cqw;right:7cqw;top:7cqw;background:#22272c;border-radius:2.5cqw 2.5cqw 12cqw 2.5cqw;padding:8cqw 7cqw 12cqw}
+.face{position:absolute;left:6cqw;right:6cqw;top:6cqw;background:#22272c;border-radius:3cqw 3cqw 9cqw 9cqw;padding:7cqw 8cqw 11cqw}
 #wrap{position:relative;width:100%;aspect-ratio:3/2;background:#000;border-radius:2px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #screen{position:absolute;inset:0}
 #screen canvas{image-rendering:pixelated;image-rendering:crisp-edges}
@@ -48,8 +48,7 @@ h1 small{font-size:13px;opacity:.7}
 #dlg .next{position:absolute;right:.7em;bottom:.35em;color:#e04848;font-size:.8em;opacity:0}
 #dlg.done .next{opacity:1;animation:bob .6s steps(2) infinite}
 @keyframes bob{50%{transform:translateY(.15em)}}
-.wing.l{position:absolute;left:9cqw;top:100cqw}
-.wing.r{position:absolute;right:7cqw;top:97cqw}
+.ctrl{position:absolute;left:8cqw;right:8cqw;top:82cqw;height:34cqw;display:flex;justify-content:space-between;align-items:center}   /* 十字キーとA・Bを同じ段で上下の中心をそろえる */
 .pad{display:grid;grid-template-columns:repeat(3,10.5cqw);grid-template-rows:repeat(3,10.5cqw)}
 .pad button,.btn{font:inherit;border:0;cursor:pointer;touch-action:none}
 .pad button{background:#22272c;color:#4a525b;font-size:3cqw}
@@ -57,14 +56,14 @@ h1 small{font-size:13px;opacity:.7}
 .pad [data-d=up]{grid-area:1/2;border-radius:1.4cqw 1.4cqw 0 0}.pad [data-d=left]{grid-area:2/1;border-radius:1.4cqw 0 0 1.4cqw}
 .pad [data-d=right]{grid-area:2/3;border-radius:0 1.4cqw 1.4cqw 0}.pad [data-d=down]{grid-area:3/2;border-radius:0 0 1.4cqw 1.4cqw}
 .pad i{grid-area:2/2;background:#22272c}
-.ab{display:flex;gap:4.5cqw;align-items:flex-end;transform:rotate(-25deg)}
+.ab{display:flex;gap:4.5cqw;align-items:flex-end;transform:rotate(-18deg)}
 .btn{width:14cqw;height:14cqw;border-radius:50%;background:var(--berry);color:rgba(255,255,255,.85);font-size:4.5cqw}
-.btn span{display:inline-block;transform:rotate(25deg)}
-#bBtn{margin-bottom:-5cqw}
+.btn span{display:inline-block;transform:rotate(18deg)}
+#bBtn{margin-bottom:-4cqw}
 .btn:active{background:#a52a40}
-.sys{position:absolute;left:0;right:0;top:140cqw;display:flex;justify-content:center;gap:9cqw}
+.sys{position:absolute;left:0;right:0;top:122cqw;display:flex;justify-content:center;gap:9cqw}
 .sys span{display:flex;flex-direction:column;align-items:center;gap:1.6cqw;color:#2a4f31;font-size:2.4cqw;letter-spacing:.1em}
-.sys span::before{content:"";width:11cqw;height:2.6cqw;border-radius:2cqw;background:#22272c;transform:rotate(-25deg)}
+.sys span::before{content:"";width:11cqw;height:2.6cqw;border-radius:2cqw;background:#22272c}
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
 @media(max-width:420px){.pad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}.btn{width:54px;height:54px}}
@@ -86,10 +85,8 @@ button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
     <div id="toast" hidden></div>
   </div>
   </div>
-  <div class="wing l">
+  <div class="ctrl">
     <div class="pad"><button data-d="up" aria-label="上">▲</button><button data-d="left" aria-label="左">◀</button><i></i><button data-d="right" aria-label="右">▶</button><button data-d="down" aria-label="下">▼</button></div>
-  </div>
-  <div class="wing r">
     <div class="ab"><button class="btn" id="bBtn" aria-label="Bボタン（おしながらで はしる）"><span>B</span></button><button class="btn" id="aBtn" aria-label="Aボタン"><span>A</span></button></div>
   </div>
   <div class="sys" aria-hidden="true"><span>SELECT</span><span>START</span></div>
