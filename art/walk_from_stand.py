@@ -17,11 +17,16 @@ cell = lambda c: sheet.crop((c * S, 0, c * S + S, S))
 if who == 'hero':
     PAL = {'a': (0, 0, 18), 's': (241, 166, 138), 'w': (255, 255, 252), 'o': (223, 96, 64), 'O': (179, 61, 62)}
     Y0 = 19  # 足が始まる行
-    FRONT = {  # x=9〜14。女の子と同じ太さ（1ドット幅の足）にそろえる
-        'stand': ["asaasa", "awaawa", "aoaaoa", "aaaaaa"],
-        'stepA': ["awaasa", "aoaawa", "aaaaoa", "...aaa"],   # 左足を上げる
+    FRONT = {  # x=10〜14（中心12＝体の中心）。1ドット幅の足。偶数幅だと半ドット左にずれるので奇数幅にする
+        'stand': ["asasa", "awawa", "aoaoa", "aaaaa"],
+        'stepA': ["awasa", "aoawa", "aaaoa", "..aaa"],   # 左足を上げる
     }
-    FX = 9
+    FX = 10
+    BACK = {  # 背中は体の中心が11.5列目なので、偶数幅の足（x=9〜14）で中心を合わせる
+        'stand': ["asaasa", "awaawa", "aoaaoa", "aaaaaa"],
+        'stepA': ["awaasa", "aoaawa", "aaaaoa", "...aaa"],
+    }
+    BX = 9
     SIDE = {  # x=7〜15、左向き（左が前）
         'stand': ["...assa..", "...awwa..", "..aoooa..", "..aaaaa.."],
         'stepA': ["...asssa.", "..awaawa.", ".aooaaOOa", ".aaaaaaaa"],
@@ -36,6 +41,7 @@ else:
         'stepA': ["awaasa", "aoaawa", "...aoa"],
     }
     FX = 9
+    BACK, BX = FRONT, FX
     SIDE = {  # x=7〜15
         'stand': ["..aassa..", "...awwa..", "..aoooa.."],
         'stepA': ["...assa..", "..awaawa.", ".aooaaooa"],
@@ -81,11 +87,11 @@ def swing_side(im, dx):
     return im
 
 frames = []
-for c in (0, 5):                       # 正面・背中
+for c, L, X in ((0, FRONT, FX), (5, BACK, BX)):   # 正面・背中
     st = cell(c)
-    stand = put_legs(st, FRONT['stand'], FX)
-    a = swing_front(put_legs(st, FRONT['stepA'], FX), 'R')               # 左足を上げる＋反対の手を前へ
-    b = swing_front(put_legs(st, FRONT['stepA'], FX, mirror=True), 'L')  # 右足を上げる＋反対の手を前へ
+    stand = put_legs(st, L['stand'], X)
+    a = swing_front(put_legs(st, L['stepA'], X), 'R')               # 左足を上げる＋反対の手を前へ
+    b = swing_front(put_legs(st, L['stepA'], X, mirror=True), 'L')  # 右足を上げる＋反対の手を前へ
     frames += [stand, a, stand, b, stand]
 st = cell(10)                          # 横（左向き）
 stand = put_legs(st, SIDE['stand'], SX)
