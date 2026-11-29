@@ -11,16 +11,16 @@
    IDEA: 縦長の携帯ゲーム機（このゲームのオリジナルの本体）に収まった240×160の画面。飾りのない平らな色だけ
    PICTURE: ドット絵の町そのもの
    COLOUR and TYPE: 若葉色の本体、黒の画面枠、椿の赤のA・B（すべて単色）、DotGothic16
-   LAYOUT: パソコンもスマホも同じ縦型（縦横 100:141、ゲームボーイカラーの比率と配置を参考に。角の丸みは上下とも同じ）。画面の太い枠が上、十字キーとA・Bが中ほど、SELECT・STARTが下 */
+   LAYOUT: パソコンもスマホも同じ縦型（縦横 100:143、ゲームボーイカラーの比率と配置を参考に。角の丸みは上下とも同じ）。画面の太い枠が上、十字キーとA・Bが中ほど、SELECT・STARTが下 */
 :root{color-scheme:light dark;--case:light-dark(#24402c,#101c14);--body2:#4f9a5c;--berry:#c8384f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--case);font-family:"DotGothic16","Hiragino Kaku Gothic ProN",system-ui,sans-serif;color:#eef5e6;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px 12px 16px;gap:10px}
 h1{font-size:20px;margin:0;font-weight:400;opacity:.9}
 h1 small{font-size:13px;opacity:.7}
-.console{container-type:inline-size;position:relative;width:min(100%,640px,calc((100dvh - 110px) * 100 / 141));aspect-ratio:100/141;background:var(--body2);border-radius:4cqw}
+.console{container-type:inline-size;position:relative;width:min(100%,640px,calc((100dvh - 110px) * 100 / 143));aspect-ratio:100/143;background:var(--body2);border-radius:4cqw}
 /* すべて本体の幅（cqw）に対する割合で置く：パソコンでもスマホでも同じ形 */
-.face{position:absolute;left:6cqw;right:6cqw;top:6cqw;background:#22272c;border-radius:3cqw;padding:7cqw}   /* 黒縁は上下左右とも同じ太さ */
+.face{position:absolute;left:3.5cqw;right:3.5cqw;top:5cqw;background:#22272c;border-radius:3cqw;padding:7cqw}   /* 黒縁は上下左右とも同じ太さ */
 #wrap{position:relative;width:100%;aspect-ratio:3/2;background:#000;border-radius:2px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #screen{position:absolute;inset:0}
 #screen canvas{image-rendering:pixelated;image-rendering:crisp-edges}
@@ -48,7 +48,7 @@ h1 small{font-size:13px;opacity:.7}
 #dlg .next{position:absolute;right:.7em;bottom:.35em;color:#e04848;font-size:.8em;opacity:0}
 #dlg.done .next{opacity:1;animation:bob .6s steps(2) infinite}
 @keyframes bob{50%{transform:translateY(.15em)}}
-.ctrl{position:absolute;left:11cqw;right:10cqw;top:78cqw;height:34cqw;display:flex;justify-content:space-between;align-items:center}   /* 十字キーとA・Bを同じ段で上下の中心をそろえる */
+.ctrl{position:absolute;left:10cqw;right:9cqw;top:80cqw;height:34cqw;display:flex;justify-content:space-between;align-items:center}   /* 十字キーとA・Bを同じ段で上下の中心をそろえる */
 .pad{display:grid;grid-template-columns:repeat(3,8.5cqw);grid-template-rows:repeat(3,8.5cqw)}
 .pad button,.btn{font:inherit;border:0;cursor:pointer;touch-action:none}
 .pad button{background:#22272c;color:#4a525b;font-size:3cqw}
@@ -61,7 +61,7 @@ h1 small{font-size:13px;opacity:.7}
 .btn span{display:inline-block;transform:rotate(18deg)}
 #bBtn{margin-bottom:-3.4cqw}
 .btn:active{background:#a52a40}
-.sys{position:absolute;left:0;right:0;top:118cqw;display:flex;justify-content:center;gap:7cqw}
+.sys{position:absolute;left:0;right:0;top:120cqw;display:flex;justify-content:center;gap:7cqw}
 .sys span{display:flex;flex-direction:column;align-items:center;gap:1.6cqw;color:#2a4f31;font-size:2cqw;letter-spacing:.1em}
 .sys span::before{content:"";width:9cqw;height:2.2cqw;border-radius:2cqw;background:#22272c}
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
