@@ -3,7 +3,7 @@
   0 下・立ち  1 下・歩きA  2 下・歩きB
   3 上・立ち  4 上・歩きA  5 上・歩きB
   6 左・立ち  7 左・歩きA  8 左・歩きB   （右は左を反転して使う）
-使い方: python3 build_walker.py rot.png walk.png out.png
+使い方: python3 build_walker.py rot.png walk.png out.png [色数=16]
   rot.png  … 24x24の向き画像を 下・上・左・右 の順に横並び（96x24）
   walk.png … 歩き4コマを1行ずつ 下・上・右 の順（96x72）
 """
@@ -64,7 +64,7 @@ sheet = Image.new('RGBA', (S * len(frames), S), (0, 0, 0, 0))
 for i, f in enumerate(frames): sheet.alpha_composite(f, (i * S, 0))
 # 全コマ共通の色数にまとめる（コマ間で色がちらつかないように）
 alpha = sheet.getchannel('A').point(lambda a: 255 if a > 127 else 0)
-q = sheet.convert('RGB').quantize(colors=16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGBA')
+q = sheet.convert('RGB').quantize(colors=int(sys.argv[4]) if len(sys.argv) > 4 else 16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGBA')
 q.putalpha(alpha)
 q.save(sys.argv[3])
 print('saved', sys.argv[3], q.size, 'colors', len({p for p in q.getdata() if p[3]}))
