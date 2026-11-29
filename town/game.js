@@ -30,7 +30,7 @@ const dlg = {
     clearInterval(this.typing); this.typing = null; this.open = false;
     dlgText.textContent = text; dlgEl.hidden = false; dlgEl.classList.add('prompt', 'done');
   },
-  clear() { clearInterval(this.typing); this.typing = null; this.open = false; dlgEl.hidden = true; dlgEl.classList.remove('prompt'); },
+  clear() { clearInterval(this.typing); this.typing = null; this.open = false; dlgEl.hidden = true; dlgEl.classList.remove('prompt', 'info'); },
   type() {
     const full = this.pages[this.page]; let n = 0;
     dlgText.textContent = ''; dlgEl.classList.remove('done');
@@ -52,11 +52,11 @@ const dlg = {
 const menuEl = document.getElementById('menu');
 const menu = {
   open: false, items: [], cols: 1, i: 0, resolve: null,
-  show(items, cols = 1, start = 0, kind = '') {
-    this.items = items; this.cols = cols; this.i = Math.min(start, items.length - 1); this.open = true;
+  show(items, cols = 1, start = 0, kind = '', onMove = null) {   // onMove：カーソルが動くたびに呼ぶ（技の情報を出す用）
+    this.items = items; this.cols = cols; this.i = Math.min(start, items.length - 1); this.open = true; this.onMove = onMove;
     menuEl.hidden = false; menuEl.className = (cols === 2 ? 'two' : 'one') + (kind ? ' ' + kind : '');
     menuEl.style.gridTemplateColumns = `repeat(${cols}, max-content)`;   // 中身の幅で並べ、窓の中央に置く
-    this.render();
+    this.render(); if (onMove) onMove(this.i);
     return new Promise(r => (this.resolve = r));
   },
   render() {
@@ -76,7 +76,9 @@ const menu = {
     if (dir === 'up' && i - c >= 0) i -= c;
     if (dir === 'down' && i + c < n) i += c;
     if (i !== this.i) Sound.sfx('cursor');
+    const moved = i !== this.i;
     this.i = i; this.render();
+    if (moved && this.onMove) this.onMove(i);
   },
   confirm() { Sound.sfx('select'); this.close(this.i); },
   cancel() { this.close(-1); },
@@ -727,8 +729,9 @@ class Battle extends Phaser.Scene {
       cmd = await menu.show(['たたかう', 'バッグ', 'なかま', 'にげる'], 2, cmd);
       if (cmd < 0) { cmd = 0; continue; }
       if (cmd === 0) {
-        dlg.hold('どの わざを\nつかう？');
-        const k = await menu.show(this.me.moves.map(id => MV[id].name), 2, Math.max(0, this.me.moves.indexOf(this.lastMove.get(this.me))), 'moves');   // この戦闘の中で前に選んだ技にカーソル（モンスターごと）
+        // ルビサファと同じく、技の一覧は左の大きな窓、右の小さな窓に選んでいる技のタイプといりょく
+        const info = i => { const mv = MV[this.me.moves[i]]; dlg.hold(`${mv.type}\nいりょく ${mv.pow || '―'}`); dlgEl.classList.add('info'); };
+        const k = await menu.show(this.me.moves.map(id => MV[id].name), 2, Math.max(0, this.me.moves.indexOf(this.lastMove.get(this.me))), 'moves', info);   // この戦闘の中で前に選んだ技にカーソル（モンスターごと）
         dlg.clear();
         if (k < 0) continue;
         this.lastMove.set(this.me, this.me.moves[k]);
