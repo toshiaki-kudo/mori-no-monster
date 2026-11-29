@@ -1,8 +1,9 @@
 """PixelLabの出力（向き画像＋歩き4コマ）を、ゲーム用のスプライトシートにまとめる
-出力の並び（24x24 × 9コマ）:
-  0 下・立ち  1 下・歩きA  2 下・歩きB
-  3 上・立ち  4 上・歩きA  5 上・歩きB
-  6 左・立ち  7 左・歩きA  8 左・歩きB   （右は左を反転して使う）
+出力の並び（24x24 × 15コマ）:
+  0 下・立ち  1-4 下・歩き4コマ
+  5 上・立ち  6-9 上・歩き4コマ
+  10 左・立ち 11-14 左・歩き4コマ   （右は左を反転して使う）
+歩いている間は歩きの4コマだけで回し、立ち絵は止まった時だけ使う（立ち絵と歩きは大きさが1〜2ドット違うため、混ぜると伸び縮みして見える）
 使い方: python3 build_walker.py rot.png walk.png out.png
   rot.png  … 24x24の向き画像を 下・上・左・右 の順に横並び（96x24）
   walk.png … 歩き4コマを1行ずつ 下・上・右 の順（96x72）
@@ -39,10 +40,10 @@ def denoise(im):
 
 # 下=行0, 上=行1, 右=行2（左は右の反転）
 stand = [cell(rot, 0, 0), cell(rot, 1, 0), flip(cell(rot, 3, 0))]  # 立ちは向き画像（止まっている姿）を使う
-walks = [(cell(walk, 1, 0), cell(walk, 3, 0)), (cell(walk, 1, 1), cell(walk, 3, 1)),
-         (flip(cell(walk, 1, 2)), flip(cell(walk, 3, 2)))]
+walks = [[cell(walk, c, 0) for c in range(4)], [cell(walk, c, 1) for c in range(4)],
+         [flip(cell(walk, c, 2)) for c in range(4)]]
 frames = []
-for s, (a, b) in zip(stand, walks): frames += [s, a, b]
+for st, ws in zip(stand, walks): frames += [st] + ws
 frames = [denoise(key_bg(f)) for f in frames]
 
 def align_feet(im, base=22):

@@ -64,7 +64,8 @@ bBtn.addEventListener('pointerdown', e => { e.preventDefault(); input.run = true
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => bBtn.addEventListener(ev, () => (input.run = false)));
 
 /* ---------- 町のシーン ---------- */
-const FR = { down: [0, 1, 2], up: [3, 4, 5], left: [6, 7, 8], right: [6, 7, 8] };
+// 各向き：[立ち, 歩き1, 歩き2, 歩き3, 歩き4]。歩いている間は歩きの4コマだけで回す（立ち絵は止まった時だけ）
+const FR = { down: [0, 1, 2, 3, 4], up: [5, 6, 7, 8, 9], left: [10, 11, 12, 13, 14], right: [10, 11, 12, 13, 14] };
 const prop = (o, name) => {
   const p = o.properties;
   if (Array.isArray(p)) return (p.find(x => x.name === name) || {}).value;
@@ -124,7 +125,7 @@ class Town extends Phaser.Scene {
   }
   pose(w, kind) {
     const f = FR[w.dir];
-    w.s.setFrame(kind === 'stand' ? f[0] : f[1 + (w.step % 2)]);
+    w.s.setFrame(kind === 'stand' ? f[0] : f[1 + (w.walkFrame || 0) % 4]);
     w.s.setFlipX(w.dir === 'right');
     w.s.setDepth(w.s.y);
   }
@@ -140,11 +141,12 @@ class Town extends Phaser.Scene {
     const nx = w.tx + D[dir][0], ny = w.ty + D[dir][1];
     if (this.blocked(nx, ny, w)) return false;
     w.moving = true; w.nx = nx; w.ny = ny; w.step++; w.half = false;
+    w.walkFrame = (w.step % 2) * 2;  // 1マスで2コマ進める（偶数マス：歩き1→2、奇数マス：歩き3→4）
     this.pose(w, 'walk');
     this.tweens.add({
       targets: w.s, x: nx * 16 + 8, y: ny * 16 + 16, duration: dur,
-      onUpdate: tw => { if (!w.half && tw.progress > 0.55) { w.half = true; this.pose(w, 'stand'); } w.s.setDepth(w.s.y); },
-      onComplete: () => { w.tx = nx; w.ty = ny; w.nx = w.ny = undefined; w.moving = false; done && done(); },
+      onUpdate: tw => { if (!w.half && tw.progress > 0.5) { w.half = true; w.walkFrame++; this.pose(w, 'walk'); } w.s.setDepth(w.s.y); },
+      onComplete: () => { w.tx = nx; w.ty = ny; w.nx = w.ny = undefined; w.moving = false; this.pose(w, 'stand'); done && done(); },
     });
     return true;
   }
