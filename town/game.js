@@ -124,6 +124,10 @@ document.querySelectorAll('[data-d]').forEach(b => {
 const releasePad = () => ['up', 'down', 'left', 'right'].forEach(d => press(d, false));
 ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, e => { if (!e.touches || !e.touches.length) releasePad(); }, true));
 document.addEventListener('visibilitychange', releasePad);
+// スマホの長押しで文字が選択されないように：選択の始まりを止め、ボタンの上では長押しの動作そのものを止める（ボタンの反応は pointer で受けているので影響なし）
+document.addEventListener('selectstart', e => e.preventDefault());
+document.addEventListener('contextmenu', e => { if (e.target.closest('.ctrl, #wrap')) e.preventDefault(); });
+document.querySelectorAll('.ctrl').forEach(c => c.addEventListener('touchstart', e => { if (e.target.closest('button')) e.preventDefault(); }, { passive: false }));
 document.getElementById('aBtn').addEventListener('pointerdown', e => { e.preventDefault(); pressA(); });
 const bBtn = document.getElementById('bBtn');
 bBtn.addEventListener('pointerdown', e => { e.preventDefault(); input.run = true; pressB(); });

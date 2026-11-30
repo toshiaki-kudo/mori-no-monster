@@ -23,7 +23,7 @@ window.Sound = (() => {
     if (pending) { const p = pending; pending = null; play(p); }
   }
   // ブラウザは操作があるまで音を出せないので、最初のキー・タッチで音を有効にする
-  ['keydown', 'pointerdown'].forEach(ev => window.addEventListener(ev, init, { capture: true }));
+  ['keydown', 'pointerdown', 'pointerup', 'touchend'].forEach(ev => window.addEventListener(ev, init, { capture: true }));
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume(); });   // タブに戻ったら音を再開
 
   // GBAの矩形波は「幅」を変えられる（12.5%・25%・50%）。細いほど鼻にかかったGBAらしい音になる

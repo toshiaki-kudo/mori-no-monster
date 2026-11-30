@@ -89,7 +89,7 @@ h1 small{margin-left:-2px}
 h1 #muteBtn{margin-left:4px}
 @media (max-width:480px){h1{font-size:17px;gap:6px}h1 small{font-size:11px}h1 #muteBtn{font-size:12px;padding:3px 8px;min-height:28px}}
 @media (max-width:340px){h1{font-size:15px}h1 small{display:none}}   /* とても狭い画面では版の表示を隠す */   /* スマホ：タイトル↔画面も、画面↔ボタンと同じ40px */   /* キーボードの説明は、タッチ操作の端末（スマホなど）では出さない */   /* パソコン：キーボードで操作するのでボタンは出さない */   /* パソコン（マウス）ではキーボードで操作するので重ねない */
-.ctrl,.ctrl *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}   /* 長押しで文字選択・メニューが出ないように */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}   /* 長押しで文字選択・メニューが出ないように（ボタンだけでなくページ全体。スマホはボタンを長押しすると、近くのタイトルなどの文字まで選択しにいくため） */
 button:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .help{font-size:14px;opacity:.8;text-align:center;line-height:1.7;max-width:680px;margin:0}
 </style>
